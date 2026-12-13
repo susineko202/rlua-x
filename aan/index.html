@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="YouTube to MP3 Free Converter | Download High-Quality Videos Online" />
+<link rel="icon" href="data:," />
+<title>AAN — YouTube to MP3 Free Converter | Download High-Quality Videos Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0a0a0b; --surface:#17171a; --surface2:#1f1f23;
+    --text:#f5f3ef; --dim:#9b978e; --border:#26262b;
+    --accent:#ff2e4d; --on-accent:#fff; --amber:#ffb224;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0}
+  body{
+    font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    background:var(--bg); color:var(--text);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
+  button:disabled{opacity:.6;cursor:default}
+  input{font:inherit}
+  audio{width:100%;height:40px;display:block}
+  .wrap{max-width:42rem;margin:0 auto;padding:0 1rem 2.5rem}
+  .icon{width:20px;height:20px;flex:none}
+  /* header */
+  .deck{padding-top:1.25rem}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}
+  h1{font-size:3rem;font-weight:900;line-height:1;letter-spacing:-.02em;margin:0}
+  .subtitle{margin:.625rem 0 0;font-size:1rem;font-weight:700;line-height:1.35;color:var(--dim)}
+  .head .icon{width:40px;height:40px;color:var(--dim);margin-top:.25rem}
+  .label{display:block;margin-top:1.5rem;font-size:.875rem;font-weight:700;color:var(--dim)}
+  .label span{display:block}
+  /* url row */
+  .urlrow{margin-top:.5rem;display:flex;gap:.5rem;align-items:stretch}
+  .urlbox{position:relative;flex:1;min-width:0}
+  .urlbox>.icon{position:absolute;left:.875rem;top:50%;transform:translateY(-50%);color:var(--dim);pointer-events:none}
+  #url{width:100%;height:3.5rem;border-radius:1rem;border:1px solid var(--border);background:var(--surface);
+    color:var(--text);padding:0 2.75rem;font-size:1rem;outline:none}
+  #url::placeholder{color:var(--dim)}
+  #url:focus{border-color:var(--accent)}
+  #clear{position:absolute;right:.375rem;top:50%;transform:translateY(-50%);width:40px;height:40px;
+    display:none;align-items:center;justify-content:center;border-radius:999px;color:var(--dim)}
+  #clear.show{display:flex}
+  #paste{height:3.5rem;flex:none;display:flex;align-items:center;gap:.375rem;border-radius:1rem;
+    border:1px solid var(--border);background:var(--surface);padding:0 .875rem;font-size:.875rem;font-weight:700}
+  .error{margin:.5rem 0 0;font-size:.875rem;font-weight:700;color:var(--accent)}
+  .checking{margin:.75rem 0 0;display:flex;align-items:center;gap:.5rem;font-size:.875rem;color:var(--dim)}
+  .spin{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* preview card */
+  .preview{margin-top:1rem;display:none;align-items:center;gap:.75rem;border-radius:1rem;background:var(--surface);padding:.75rem}
+  .preview.show{display:flex}
+  .preview img,.thumb-fallback{width:6rem;height:3.5rem;flex:none;border-radius:.5rem;object-fit:cover}
+  .thumb-fallback{display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--dim)}
+  .preview .t{font-size:.875rem;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .preview .a{margin-top:.125rem;font-size:.75rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .min0{min-width:0}
+  /* selectors */
+  .group-label{margin-top:1.25rem;font-size:.875rem;font-weight:700;color:var(--dim)}
+  .formats{margin-top:.5rem;display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .formats button{height:3.5rem;display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:1rem;
+    border:1px solid var(--border);background:var(--surface);color:var(--dim);font-size:1.125rem;font-weight:900}
+  .specs{margin-top:.5rem;display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+  .specs button{height:3rem;border-radius:.75rem;border:1px solid var(--border);background:var(--surface);
+    color:var(--dim);font-family:ui-monospace,monospace;font-size:.875rem;font-weight:700}
+  .specs button small{font-size:10px;margin-left:2px}
+  .formats button[aria-pressed="true"],.specs button[aria-pressed="true"]{
+    border-color:var(--amber);background:var(--surface2);color:var(--amber)}
+  /* main button */
+  #go{margin-top:1.25rem;width:100%;height:4rem;display:flex;align-items:center;justify-content:center;gap:.5rem;
+    border-radius:1rem;background:var(--accent);color:var(--on-accent);font-size:1.25rem;font-weight:900}
+  #go .icon{width:24px;height:24px}
+  .eq{display:flex;height:24px;align-items:flex-end;gap:4px}
+  .eq i{width:6px;height:100%;border-radius:2px;background:#fff;transform-origin:bottom;animation:eq .7s ease-in-out infinite}
+  @keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+  @media (prefers-reduced-motion:reduce){.eq i{animation:none}.spin{animation:none}}
+  .hint{margin:.5rem 0 0;text-align:center;font-size:.75rem;color:var(--dim)}
+  .notice{margin:.75rem 0 0;text-align:center;font-size:.875rem;font-weight:700}
+  /* result + history */
+  .result{margin-top:1.5rem;border:1px solid var(--border);border-radius:1.5rem;background:var(--surface);padding:1rem;display:none}
+  .result.show{display:block}
+  .row{display:flex;align-items:center;gap:.75rem}
+  .result img,.result .thumb-fallback{width:7rem;height:4rem;border-radius:.75rem}
+  .title{font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta{margin-top:.25rem;font-family:ui-monospace,monospace;font-size:.75rem;color:var(--dim)}
+  .player{margin-top:.75rem}
+  video.player{width:100%;aspect-ratio:16/9;border-radius:.75rem;background:#000;object-fit:contain;display:block}
+  .save-main{margin-top:.75rem;width:100%;height:3.5rem;display:flex;align-items:center;justify-content:center;gap:.5rem;
+    border-radius:1rem;background:var(--text);color:var(--bg);font-size:1.125rem;font-weight:900}
+  .savename{margin:.5rem 0 0;text-align:center;font-family:ui-monospace,monospace;font-size:11px;color:var(--dim);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .history{margin-top:2.5rem}
+  .history h2{font-size:1.125rem;font-weight:900;margin:0}
+  .empty{margin:.75rem 0 0;font-size:.875rem;color:var(--dim)}
+  .history ul{list-style:none;margin:.75rem 0 0;padding:0;display:grid;gap:.5rem}
+  .history li{border-radius:1rem;background:var(--surface);padding:.75rem}
+  .history img,.history .thumb-fallback{width:5.25rem;height:3rem;border-radius:.5rem}
+  .history .title{font-size:.875rem}
+  .history .meta{font-size:11px}
+  .history .savename{text-align:left;margin-top:.125rem}
+  .actions{margin-top:.625rem;display:flex;gap:.5rem}
+  .actions button{height:2.75rem;border-radius:.75rem;font-size:.875rem;font-weight:700}
+  .play{flex:1;border:1px solid var(--border)}
+  .save{flex:1;display:flex;align-items:center;justify-content:center;gap:.375rem;background:var(--text);color:var(--bg);font-weight:900}
+  .save .icon{width:16px;height:16px}
+  .del{width:2.75rem;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);color:var(--dim)}
+  .del.confirm{width:auto;padding:0 .75rem;background:var(--accent);color:#fff;font-weight:900;border-color:var(--accent)}
+  footer{margin-top:2.5rem;text-align:center;font-size:.75rem;line-height:1.6;color:var(--dim)}
+  footer p{margin:0}
+  /* save preview sheet */
+  .sheet{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:#000;color:#fff}
+  .sheet.show{display:flex}
+  .sheet-top{padding:calc(env(safe-area-inset-top,0px) + .75rem) 1rem 0}
+  .sheet-close{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.15);color:#fff}
+  .sheet-close .icon{width:24px;height:24px}
+  .sheet-mid{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem 1.5rem}
+  .sheet-cover{width:100%;max-width:24rem;aspect-ratio:16/9;border-radius:1rem;object-fit:cover}
+  .sheet-fallback{width:12rem;height:12rem;display:flex;align-items:center;justify-content:center;border-radius:1rem;background:rgba(255,255,255,.1);color:rgba(255,255,255,.6)}
+  .sheet-fallback .icon{width:80px;height:80px}
+  .sheet-name{margin:2rem 0 0;max-width:100%;text-align:center;font-size:1.5rem;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+  .sheet-meta{margin:.5rem 0 0;font-size:.875rem;color:rgba(255,255,255,.6)}
+  .sheet-player{margin-top:1.5rem;width:100%;max-width:24rem}
+  video.sheet-player{aspect-ratio:16/9;border-radius:1rem;background:rgba(255,255,255,.1);object-fit:contain}
+  .sheet-bottom{padding:0 1.5rem calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 1.5rem)}
+  #sheet-save{width:100%;height:3.5rem;display:flex;align-items:center;justify-content:center;gap:.5rem;
+    border-radius:999px;background:#fff;color:#000;font-size:1.125rem;font-weight:900}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="deck" aria-label="MP3・MP4ダウンロード">
+    <div class="head">
+      <div class="min0">
+        <h1>AAN</h1>
+        <p class="subtitle">YouTube to MP3 Free Converter | Download High-Quality Videos Online</p>
+      </div>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    </div>
+
+    <label class="label" for="url">YouTubeなどのリンク</label>
+    <div class="urlrow">
+      <div class="urlbox">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg>
+        <input id="url" type="url" inputmode="url" autocapitalize="off" autocomplete="off" autocorrect="off"
+               aria-label="動画リンク" placeholder="https://youtu.be/…" />
+        <button id="clear" type="button" aria-label="リンクを消す">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <button id="paste" type="button">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m6 10-2.9-2.9a2 2 0 0 1 0-2.8L4.6 2.7a2 2 0 0 1 2.8 0L10 5.3"/></svg>
+        貼る
+      </button>
+    </div>
+    <p class="error" id="url-error" role="alert" hidden></p>
+
+    <p class="checking" id="checking" hidden>
+      <svg class="icon spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>
+      動画を確認中…
+    </p>
+    <p class="error" id="preview-error" role="alert" hidden></p>
+    <div class="preview" id="preview"></div>
+
+    <div class="group-label" id="format-label">形式</div>
+    <div class="formats" role="group" aria-labelledby="format-label">
+      <button type="button" id="fmt-mp3" aria-pressed="true" aria-label="MP3（音声）">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        MP3
+      </button>
+      <button type="button" id="fmt-mp4" aria-pressed="false" aria-label="MP4（動画）">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+        MP4
+      </button>
+    </div>
+
+    <div class="group-label" id="spec-label">音質（低いほど速い・軽い）</div>
+    <div class="specs" id="specs" role="group" aria-labelledby="spec-label"></div>
+
+    <button id="go" type="button"></button>
+    <p class="hint" id="go-hint" hidden></p>
+    <p class="notice" id="notice" role="status" hidden></p>
+  </section>
+
+  <section class="result" id="result" aria-label="取得結果"></section>
+
+  <section class="history" aria-label="ダウンロード履歴">
+    <h2>ダウンロード履歴</h2>
+    <p class="empty" id="history-empty">まだ何もない。リンクを貼って取得したらここに出る。</p>
+    <ul id="history-list"></ul>
+  </section>
+
+  <footer>
+    <p>YouTube中心。SoundCloud / TikTok / X などのリンクも試せる。</p>
+    <p>自分が権利を持つか、許可されたコンテンツの保存用に。</p>
+  </footer>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="sheet-top">
+    <button class="sheet-close" id="sheet-close" type="button" aria-label="プレビューを閉じる">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+  <div class="sheet-mid" id="sheet-mid"></div>
+  <div class="sheet-bottom">
+    <button id="sheet-save" type="button"></button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* AAN public page: everything runs in the browser. Conversion goes
+   through cobalt community instances that answer cross-origin
+   requests (verified 2026-12-14: CORS "*" on the API and tunnel,
+   YouTube oEmbed and i.ytimg.com thumbnails likewise), so the page
+   needs no server of its own. */
+var COBALT_INSTANCES = [
+  "https://rue-cobalt.xenon.zone",
+  "https://cobaltapi.cjs.nz",
+  "https://dog.kittycat.boo",
+  "https://cobaltapi.squair.xyz",
+  "https://lime.clxxped.lol",
+  "https://melon.clxxped.lol",
+  "https://nuko-c.meowing.de",
+  "https://api.qwkuns.me"
+];
+var MAX_BYTES = 200 * 1024 * 1024;
+var BITRATES = [96, 128, 192, 256];
+var QUALITIES = [360, 480, 720, 1080];
+
+var state = {
+  format: "mp3",
+  bitrate: 128,
+  quality: 720,
+  busy: false,
+  items: [],
+  resultId: null,
+  playingId: null,
+  confirmDeleteId: null,
+  sheetId: null,
+  nextId: 1
+};
+
+function $(id) { return document.getElementById(id); }
+function el(tag, className, text) {
+  var node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+var ICONS = {
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  clapper: '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>'
+};
+function icon(name, strokeWidth) {
+  var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", String(strokeWidth || 2));
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "icon");
+  svg.innerHTML = ICONS[name];
+  return svg;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+function formatDate(d) {
+  return (d.getMonth() + 1) + "/" + d.getDate() + " " +
+    String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+function isAudio(item) { return item.format === "mp3"; }
+function specLabel(item) { return item.quality ? item.quality + "p" : item.bitrate + "kbps"; }
+
+/* Files are saved under the video title: "<title>.mp3" / "<title>.mp4".
+   Only filesystem-illegal characters are replaced. */
+function saveName(item) {
+  var cleaned = item.title.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
+  var fallback = isAudio(item) ? "audio" : "video";
+  var base = cleaned || fallback;
+  var encoder = new TextEncoder();
+  while (encoder.encode(base).length > 240) base = base.slice(0, -1);
+  return (base.trim() || fallback) + "." + item.format;
+}
+
+/* ---------- YouTube helpers ---------- */
+function parseYouTubeId(raw) {
+  var url;
+  try { url = new URL(raw.trim()); } catch (e) { return null; }
+  var host = url.hostname.replace(/^www\.|^m\./, "");
+  var idPattern = /^[A-Za-z0-9_-]{11}$/;
+  if (host === "youtu.be") {
+    var id = url.pathname.split("/").filter(Boolean)[0] || "";
+    return idPattern.test(id) ? id : null;
+  }
+  if (host === "youtube.com" || host === "music.youtube.com" || host === "youtube-nocookie.com") {
+    var v = url.searchParams.get("v");
+    if (v && idPattern.test(v)) return v;
+    var parts = url.pathname.split("/").filter(Boolean);
+    if ((parts[0] === "shorts" || parts[0] === "live" || parts[0] === "embed" || parts[0] === "v") &&
+        parts[1] && idPattern.test(parts[1])) return parts[1];
+  }
+  return null;
+}
+function normalizeUrl(raw) {
+  var trimmed = raw.trim();
+  var videoId = parseYouTubeId(trimmed);
+  if (videoId) return { url: "https://www.youtube.com/watch?v=" + videoId, videoId: videoId };
+  return { url: trimmed, videoId: null };
+}
+function thumbUrl(videoId) { return "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg"; }
+
+function fetchWithTimeout(url, init, timeoutMs, external) {
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(new Error("timeout")); }, timeoutMs);
+  function onAbort() { controller.abort(external && external.reason); }
+  if (external) {
+    if (external.aborted) controller.abort(external.reason);
+    else external.addEventListener("abort", onAbort, { once: true });
+  }
+  var opts = {};
+  for (var k in init) opts[k] = init[k];
+  opts.signal = controller.signal;
+  return fetch(url, opts).finally(function () {
+    clearTimeout(timer);
+    if (external) external.removeEventListener("abort", onAbort);
+  });
+}
+
+function fetchYouTubeInfo(videoId) {
+  return fetchWithTimeout(
+    "https://www.youtube.com/oembed?url=" +
+      encodeURIComponent("https://www.youtube.com/watch?v=" + videoId) + "&format=json",
+    {}, 8000
+  ).then(function (res) {
+    if (!res.ok) return null;
+    return res.json();
+  }).then(function (data) {
+    if (!data || !data.title) return null;
+    return { title: data.title, author: data.author_name || null };
+  }).catch(function () { return null; });
+}
+
+/* ---------- Cover art (ID3 APIC) ----------
+   The saved MP3 must carry the video thumbnail inside the file, or
+   the phone's Files app shows a generic music-note tile. The tag is
+   rewritten as ID3v2.3: existing frames kept verbatim except any old
+   APIC, audio data copied untouched. Anything unexpected returns
+   null so the original MP3 is kept rather than risk corrupting it. */
+function isJpeg(bytes) {
+  return bytes.length > 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+}
+function jpegDimensions(bytes) {
+  if (!isJpeg(bytes)) return null;
+  var pos = 2;
+  while (pos + 4 <= bytes.length) {
+    if (bytes[pos] !== 0xff) return null;
+    var marker = bytes[pos + 1] || 0;
+    if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+      pos += 2; continue;
+    }
+    var length = ((bytes[pos + 2] || 0) << 8) | (bytes[pos + 3] || 0);
+    if (length < 2 || pos + 2 + length > bytes.length) return null;
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      if (length < 7) return null;
+      var height = ((bytes[pos + 5] || 0) << 8) | (bytes[pos + 6] || 0);
+      var width = ((bytes[pos + 7] || 0) << 8) | (bytes[pos + 8] || 0);
+      return width > 0 && height > 0 ? { width: width, height: height } : null;
+    }
+    if (marker === 0xda) return null;
+    pos += 2 + length;
+  }
+  return null;
+}
+function syncsafe(bytes, offset) {
+  return (((bytes[offset] || 0) & 0x7f) << 21) | (((bytes[offset + 1] || 0) & 0x7f) << 14) |
+         (((bytes[offset + 2] || 0) & 0x7f) << 7) | ((bytes[offset + 3] || 0) & 0x7f);
+}
+function writeSyncsafe(out, offset, value) {
+  out[offset] = (value >> 21) & 0x7f;
+  out[offset + 1] = (value >> 14) & 0x7f;
+  out[offset + 2] = (value >> 7) & 0x7f;
+  out[offset + 3] = value & 0x7f;
+}
+function textFrame(id, text) {
+  var payload = new Uint8Array(3 + text.length * 2);
+  payload[0] = 0x01; payload[1] = 0xff; payload[2] = 0xfe;
+  for (var i = 0; i < text.length; i++) {
+    var code = text.charCodeAt(i);
+    payload[3 + i * 2] = code & 0xff;
+    payload[4 + i * 2] = (code >> 8) & 0xff;
+  }
+  return { id: id, payload: payload };
+}
+function apicFrame(jpeg) {
+  var mime = "image/jpeg";
+  var payload = new Uint8Array(1 + mime.length + 1 + 1 + 1 + jpeg.length);
+  var pos = 0;
+  payload[pos++] = 0x00;
+  for (var i = 0; i < mime.length; i++) payload[pos++] = mime.charCodeAt(i);
+  payload[pos++] = 0x00;
+  payload[pos++] = 0x03; /* front cover */
+  payload[pos++] = 0x00;
+  payload.set(jpeg, pos);
+  return { id: "APIC", payload: payload };
+}
+function embedCoverArt(mp3, jpeg, meta) {
+  if (!isJpeg(jpeg) || mp3.length < 4) return null;
+  var frames = [];
+  var audioStart = 0;
+  var hasTag = mp3[0] === 0x49 && mp3[1] === 0x44 && mp3[2] === 0x33;
+  if (hasTag) {
+    var major = mp3[3] || 0;
+    var flags = mp3[5] || 0;
+    if (major !== 3 && major !== 4) return null;
+    if (flags & 0x80 || flags & 0x40) return null;
+    var tagEnd = 10 + syncsafe(mp3, 6);
+    if (tagEnd > mp3.length) return null;
+    audioStart = tagEnd + (flags & 0x10 ? 10 : 0);
+    if (audioStart > mp3.length) return null;
+    var pos = 10;
+    while (pos + 10 <= tagEnd) {
+      if ((mp3[pos] || 0) === 0) break;
+      var id = String.fromCharCode(mp3[pos] || 0, mp3[pos + 1] || 0, mp3[pos + 2] || 0, mp3[pos + 3] || 0);
+      if (!/^[A-Z0-9]{4}$/.test(id)) return null;
+      var size = major === 4 ? syncsafe(mp3, pos + 4)
+        : ((mp3[pos + 4] || 0) << 24) | ((mp3[pos + 5] || 0) << 16) |
+          ((mp3[pos + 6] || 0) << 8) | (mp3[pos + 7] || 0);
+      if (size < 0 || pos + 10 + size > tagEnd) return null;
+      if (id !== "APIC") frames.push({ id: id, payload: mp3.slice(pos + 10, pos + 10 + size) });
+      pos += 10 + size;
+    }
+  } else {
+    if (mp3[0] !== 0xff || ((mp3[1] || 0) & 0xe0) !== 0xe0) return null;
+    if (meta && meta.title) frames.push(textFrame("TIT2", meta.title));
+    if (meta && meta.author) frames.push(textFrame("TPE1", meta.author));
+  }
+  frames.push(apicFrame(jpeg));
+  var framesSize = frames.reduce(function (sum, f) { return sum + 10 + f.payload.length; }, 0);
+  var out = new Uint8Array(10 + framesSize + (mp3.length - audioStart));
+  out[0] = 0x49; out[1] = 0x44; out[2] = 0x33; out[3] = 0x03;
+  writeSyncsafe(out, 6, framesSize);
+  var p = 10;
+  frames.forEach(function (frame) {
+    for (var i = 0; i < 4; i++) out[p + i] = frame.id.charCodeAt(i);
+    var size = frame.payload.length;
+    out[p + 4] = (size >> 24) & 0xff;
+    out[p + 5] = (size >> 16) & 0xff;
+    out[p + 6] = (size >> 8) & 0xff;
+    out[p + 7] = size & 0xff;
+    out[p + 8] = 0; out[p + 9] = 0;
+    out.set(frame.payload, p + 10);
+    p += 10 + size;
+  });
+  out.set(mp3.subarray(audioStart), p);
+  return out;
+}
+/* maxresdefault is the true 16:9 image; when a video has none,
+   YouTube serves a 120x90 placeholder, which the dimension check
+   rejects before falling back to mqdefault, then hqdefault. */
+function fetchCoverArt(videoId) {
+  var variants = ["maxresdefault", "mqdefault", "hqdefault"];
+  function next(i) {
+    if (i >= variants.length) return Promise.resolve(null);
+    return fetchWithTimeout("https://i.ytimg.com/vi/" + videoId + "/" + variants[i] + ".jpg", {}, 8000)
+      .then(function (res) { return res.ok ? res.arrayBuffer() : null; })
+      .then(function (buf) {
+        if (!buf) return next(i + 1);
+        var bytes = new Uint8Array(buf);
+        if (bytes.length < 2000 || bytes.length > 2 * 1024 * 1024 || !isJpeg(bytes)) return next(i + 1);
+        var dims = jpegDimensions(bytes);
+        if (!dims || dims.width < 320) return next(i + 1);
+        return bytes;
+      })
+      .catch(function () { return next(i + 1); });
+  }
+  return next(0);
+}
+
+/* ---------- Cobalt conversion ---------- */
+function isMp3File(bytes) {
+  if (bytes.length < 3) return false;
+  if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return true;
+  return bytes[0] === 0xff && ((bytes[1] || 0) & 0xe0) === 0xe0;
+}
+function isMp4File(bytes) {
+  return bytes.length >= 8 &&
+    bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
+}
+function TooLargeError(message) { this.message = message; this.name = "TooLargeError"; }
+TooLargeError.prototype = Object.create(Error.prototype);
+
+function readBodyCapped(res, signal, onProgress) {
+  var declared = Number(res.headers.get("content-length") ||
+    res.headers.get("estimated-content-length") || 0);
+  if (declared > MAX_BYTES) {
+    return Promise.reject(new TooLargeError("ファイルが大きすぎる（200MB超）。音質・画質を下げて試して。"));
+  }
+  if (!res.body || !res.body.getReader) {
+    return res.arrayBuffer().then(function (buf) {
+      if (buf.byteLength > MAX_BYTES) {
+        throw new TooLargeError("ファイルが大きすぎる（200MB超）。音質・画質を下げて試して。");
+      }
+      return new Uint8Array(buf);
+    });
+  }
+  var reader = res.body.getReader();
+  var chunks = [];
+  var total = 0;
+  function step() {
+    return reader.read().then(function (r) {
+      if (r.done) {
+        if (signal.aborted) throw new Error("aborted");
+        var bytes = new Uint8Array(total);
+        var offset = 0;
+        chunks.forEach(function (c) { bytes.set(c, offset); offset += c.length; });
+        return bytes;
+      }
+      if (r.value) {
+        total += r.value.length;
+        if (total > MAX_BYTES) {
+          reader.cancel().catch(function () {});
+          throw new TooLargeError("ファイルが大きすぎる（200MB超）。音質・画質を下げて試して。");
+        }
+        chunks.push(r.value);
+        if (onProgress) onProgress(total, declared);
+      }
+      return step();
+    });
+  }
+  return step();
+}
+
+function attemptInstance(instance, body, validate, formatLabel, signal, onProgress) {
+  var payload = {};
+  for (var k in body) payload[k] = body[k];
+  payload.filenameStyle = "pretty";
+  return fetchWithTimeout(instance + "/", {
+    method: "POST",
+    headers: { "Accept": "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }, 20000, signal).then(function (res) {
+    return res.json().catch(function () { return null; }).then(function (data) {
+      if (!data || (data.status !== "tunnel" && data.status !== "redirect") || !data.url) {
+        throw new Error((data && data.error && data.error.code) || ("HTTP " + res.status));
+      }
+      var bodyController = new AbortController();
+      var bodyTimer = setTimeout(function () { bodyController.abort(new Error("timeout")); }, 240000);
+      function onAbort() { bodyController.abort(signal.reason); }
+      if (signal.aborted) bodyController.abort(signal.reason);
+      else signal.addEventListener("abort", onAbort, { once: true });
+      return fetchWithTimeout(data.url, {}, 30000, bodyController.signal)
+        .then(function (fileRes) {
+          if (!fileRes.ok) throw new Error("ファイル取得失敗 HTTP " + fileRes.status);
+          return readBodyCapped(fileRes, bodyController.signal, onProgress);
+        })
+        .then(function (bytes) {
+          if (bytes.length === 0) throw new Error("空のファイルが返ってきた");
+          if (!validate(bytes)) throw new Error(formatLabel + "じゃないデータが返ってきた");
+          return { bytes: bytes, filename: data.filename || null };
+        })
+        .finally(function () {
+          clearTimeout(bodyTimer);
+          signal.removeEventListener("abort", onAbort);
+        });
+    });
+  });
+}
+
+/* Instances are tried one at a time: the pasted link goes to a
+   single converter, and only moves to the next instance after the
+   previous attempt has failed. */
+function fetchViaCobalt(body, validate, formatLabel, onProgress) {
+  var errors = [];
+  function attempt(i) {
+    if (i >= COBALT_INSTANCES.length) {
+      return Promise.reject(new Error("取得できなかった（" +
+        (errors[errors.length - 1] || "全サーバー失敗") +
+        "）。少し待って再試行するか、別のリンクで試して。"));
+    }
+    return attemptInstance(COBALT_INSTANCES[i], body, validate, formatLabel,
+                           new AbortController().signal, onProgress)
+      .catch(function (error) {
+        if (error instanceof TooLargeError) throw error;
+        errors.push(error && error.message ? error.message : String(error));
+        return attempt(i + 1);
+      });
+  }
+  return attempt(0);
+}
+
+function titleFromCobaltFilename(filename, fallback) {
+  if (!filename) return fallback;
+  return filename.replace(/\.[^.]+$/, "")
+    .replace(/\s*\((youtube|soundcloud|tiktok|twitter|x|\d+p, h264)\)$/i, "") || fallback;
+}
+
+function convert(rawUrl, format, spec, onProgress) {
+  var norm = normalizeUrl(rawUrl);
+  var url = norm.url, videoId = norm.videoId;
+  var infoPromise = videoId ? fetchYouTubeInfo(videoId) : Promise.resolve(null);
+  var coverPromise = (videoId && format === "mp3") ? fetchCoverArt(videoId) : Promise.resolve(null);
+  var body = format === "mp4"
+    ? { url: url, downloadMode: "auto", videoQuality: String(spec), youtubeVideoCodec: "h264" }
+    : { url: url, downloadMode: "audio", audioFormat: "mp3", audioBitrate: String(spec) };
+  return fetchViaCobalt(body, format === "mp4" ? isMp4File : isMp3File,
+                        format === "mp4" ? "MP4" : "MP3", onProgress)
+    .then(function (cobalt) {
+      return Promise.all([infoPromise, coverPromise]).then(function (pair) {
+        var info = pair[0], cover = pair[1];
+        var bytes = cobalt.bytes;
+        var title = (info && info.title) ||
+          titleFromCobaltFilename(cobalt.filename, format === "mp4" ? "video" : "audio");
+        var author = info ? info.author : null;
+        if (format === "mp3" && cover) {
+          var withCover = embedCoverArt(bytes, cover, { title: title, author: author });
+          if (withCover && isMp3File(withCover)) bytes = withCover;
+        }
+        return {
+          format: format,
+          title: title,
+          author: author,
+          bitrate: format === "mp3" ? spec : 0,
+          quality: format === "mp4" ? spec : null,
+          bytes: bytes,
+          thumbUrl: videoId ? thumbUrl(videoId) : null,
+          sourceUrl: url,
+          videoId: videoId
+        };
+      });
+    });
+}
+
+/* ---------- Saving ----------
+   The preview's save button, identical for MP3 and MP4: hand over a
+   File named exactly "<title>.mp3" / "<title>.mp4" so iOS
+   ファイルに保存 keeps the name and extension. MP3 is typed
+   audio/mpeg; an MP4 shared as video/mp4 gets a Photos-oriented
+   sheet instead, so MP4 goes as a generic file — same
+   ファイルに保存, name kept. Where file sharing is unavailable
+   (desktop), a plain anchor download with download="<title>.mp3". */
+function shareFileType(item) {
+  return isAudio(item) ? "audio/mpeg" : "application/octet-stream";
+}
+function saveItem(item) {
+  var name = saveName(item);
+  var file = null;
+  try {
+    file = new File([item.blob], name, { type: shareFileType(item) });
+  } catch (e) { file = null; }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file] }).catch(function () {});
+    return;
+  }
+  var anchor = document.createElement("a");
+  anchor.href = item.objectUrl;
+  anchor.download = name;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
+/* ---------- UI ---------- */
+var urlInput = $("url"), clearBtn = $("clear"), urlError = $("url-error");
+var checking = $("checking"), previewError = $("preview-error"), previewBox = $("preview");
+var goBtn = $("go"), goHint = $("go-hint"), notice = $("notice");
+var resultBox = $("result"), historyList = $("history-list"), historyEmpty = $("history-empty");
+var sheet = $("sheet"), sheetMid = $("sheet-mid"), sheetSave = $("sheet-save");
+
+function setNotice(text) {
+  notice.textContent = text || "";
+  notice.hidden = !text;
+}
+function setUrlError(text) {
+  urlError.textContent = text || "";
+  urlError.hidden = !text;
+}
+
+function renderSpecs() {
+  var isMp3 = state.format === "mp3";
+  $("spec-label").textContent = isMp3 ? "音質（低いほど速い・軽い）" : "画質（低いほど速い・軽い）";
+  var box = $("specs");
+  box.textContent = "";
+  (isMp3 ? BITRATES : QUALITIES).forEach(function (value) {
+    var selected = isMp3 ? state.bitrate === value : state.quality === value;
+    var btn = el("button");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(selected));
+    btn.setAttribute("aria-label", value + (isMp3 ? "kbps" : "p"));
+    btn.appendChild(document.createTextNode(String(value)));
+    btn.appendChild(el("small", null, isMp3 ? "kbps" : "p"));
+    btn.addEventListener("click", function () {
+      if (isMp3) state.bitrate = value; else state.quality = value;
+      renderSpecs();
+    });
+    box.appendChild(btn);
+  });
+  $("fmt-mp3").setAttribute("aria-pressed", String(isMp3));
+  $("fmt-mp4").setAttribute("aria-pressed", String(!isMp3));
+  renderGo();
+}
+
+var goTimer = null, goStarted = 0, goBytes = 0;
+function renderGo() {
+  goBtn.textContent = "";
+  if (state.busy) {
+    var eq = el("span", "eq");
+    eq.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 5; i++) {
+      var bar = el("i");
+      bar.style.animationDelay = (i * 0.12) + "s";
+      eq.appendChild(bar);
+    }
+    goBtn.appendChild(eq);
+    var secs = Math.floor((Date.now() - goStarted) / 1000);
+    var label = "取得中… " + secs + "秒";
+    if (goBytes > 0) label += " · " + formatSize(goBytes);
+    goBtn.appendChild(document.createTextNode(label));
+    goHint.hidden = false;
+    goHint.textContent = state.format === "mp4"
+      ? "MP4に変換してる。長い動画・高画質は時間がかかる"
+      : "MP3に変換してる。長い動画・高音質は時間がかかる";
+  } else {
+    goBtn.appendChild(icon("download", 2.5));
+    goBtn.appendChild(document.createTextNode(state.format === "mp4" ? "MP4にする" : "MP3にする"));
+    goHint.hidden = true;
+  }
+  goBtn.disabled = state.busy;
+}
+
+function thumbNode(item) {
+  if (item.thumbUrl) {
+    var img = el("img");
+    img.src = item.thumbUrl;
+    img.alt = "";
+    return img;
+  }
+  var box = el("div", "thumb-fallback");
+  box.appendChild(icon(isAudio(item) ? "music" : "clapper"));
+  return box;
+}
+function playerNode(item, autoPlay, className) {
+  var node = el(isAudio(item) ? "audio" : "video", className || "player");
+  node.controls = true;
+  node.preload = "metadata";
+  node.src = item.objectUrl;
+  node.setAttribute("aria-label", item.title + " を再生");
+  if (!isAudio(item)) {
+    node.playsInline = true;
+    if (item.thumbUrl) node.poster = item.thumbUrl;
+  }
+  if (autoPlay) node.autoplay = true;
+  return node;
+}
+function metaLine(item, withDate) {
+  var text = item.format.toUpperCase() + " · " + specLabel(item) + " · " + formatSize(item.sizeBytes);
+  if (withDate) text += " · " + formatDate(item.createdAt);
+  return text;
+}
+
+function renderResult() {
+  var item = state.items.filter(function (i) { return i.id === state.resultId; })[0];
+  resultBox.textContent = "";
+  resultBox.classList.toggle("show", !!item);
+  if (!item) return;
+  var row = el("div", "row");
+  row.appendChild(thumbNode(item));
+  var min = el("div", "min0");
+  min.appendChild(el("p", "title", item.title));
+  min.appendChild(el("p", "meta", metaLine(item, false)));
+  row.appendChild(min);
+  resultBox.appendChild(row);
+  resultBox.appendChild(playerNode(item, false));
+  var save = el("button", "save-main");
+  save.type = "button";
+  save.setAttribute("aria-label", item.title + " の" + item.format.toUpperCase() + "を保存");
+  save.appendChild(icon("download", 2.5));
+  save.appendChild(document.createTextNode(item.format.toUpperCase() + "を保存"));
+  save.addEventListener("click", function () { openSheet(item); });
+  resultBox.appendChild(save);
+  resultBox.appendChild(el("p", "savename", saveName(item)));
+}
+
+function renderHistory() {
+  historyList.textContent = "";
+  historyEmpty.hidden = state.items.length > 0;
+  state.items.forEach(function (item) {
+    var li = el("li");
+    var row = el("div", "row");
+    row.appendChild(thumbNode(item));
+    var min = el("div", "min0");
+    min.style.flex = "1";
+    min.appendChild(el("p", "title", item.title));
+    min.appendChild(el("p", "meta", metaLine(item, true)));
+    min.appendChild(el("p", "savename", saveName(item)));
+    row.appendChild(min);
+    li.appendChild(row);
+    if (state.playingId === item.id) li.appendChild(playerNode(item, true));
+    var actions = el("div", "actions");
+    var play = el("button", "play", state.playingId === item.id ? "閉じる" : "▶ 再生");
+    play.type = "button";
+    play.setAttribute("aria-pressed", String(state.playingId === item.id));
+    play.addEventListener("click", function () {
+      state.playingId = state.playingId === item.id ? null : item.id;
+      renderHistory();
+    });
+    actions.appendChild(play);
+    var save = el("button", "save");
+    save.type = "button";
+    save.setAttribute("aria-label", item.title + " の" + item.format.toUpperCase() + "を保存");
+    save.appendChild(icon("download", 2.5));
+    save.appendChild(document.createTextNode(item.format.toUpperCase() + "保存"));
+    save.addEventListener("click", function () { openSheet(item); });
+    actions.appendChild(save);
+    if (state.confirmDeleteId === item.id) {
+      var confirm = el("button", "del confirm");
+      confirm.type = "button";
+      confirm.appendChild(icon("check"));
+      confirm.appendChild(document.createTextNode("消す"));
+      confirm.addEventListener("click", function () { deleteItem(item); });
+      actions.appendChild(confirm);
+    } else {
+      var del = el("button", "del");
+      del.type = "button";
+      del.setAttribute("aria-label", item.title + " を削除");
+      del.appendChild(icon("trash"));
+      del.addEventListener("click", function () {
+        state.confirmDeleteId = item.id;
+        renderHistory();
+      });
+      actions.appendChild(del);
+    }
+    li.appendChild(actions);
+    historyList.appendChild(li);
+  });
+}
+
+function deleteItem(item) {
+  state.items = state.items.filter(function (i) { return i.id !== item.id; });
+  if (state.resultId === item.id) state.resultId = null;
+  if (state.playingId === item.id) state.playingId = null;
+  state.confirmDeleteId = null;
+  URL.revokeObjectURL(item.objectUrl);
+  renderResult();
+  renderHistory();
+}
+
+/* Save preview sheet: the same sheet for MP3 and MP4 — cover art,
+   "<title>.mp3" / "<title>.mp4", type/size, player, then the same
+   single ファイルに保存 button. */
+function openSheet(item) {
+  state.sheetId = item.id;
+  sheet.setAttribute("aria-label", saveName(item) + " のプレビュー");
+  sheetMid.textContent = "";
+  if (item.thumbUrl) {
+    var img = el("img", "sheet-cover");
+    img.src = item.thumbUrl;
+    img.alt = "";
+    sheetMid.appendChild(img);
+  } else {
+    var box = el("div", "sheet-fallback");
+    box.appendChild(icon(isAudio(item) ? "music" : "clapper", 1.25));
+    sheetMid.appendChild(box);
+  }
+  sheetMid.appendChild(el("p", "sheet-name", saveName(item)));
+  sheetMid.appendChild(el("p", "sheet-meta",
+    (isAudio(item) ? "MP3オーディオ" : "MP4ビデオ") + " - " +
+    formatSize(item.sizeBytes) + " · " + specLabel(item)));
+  sheetMid.appendChild(playerNode(item, false, "sheet-player"));
+  sheetSave.textContent = "";
+  sheetSave.appendChild(icon("share", 2.5));
+  sheetSave.appendChild(document.createTextNode("ファイルに保存"));
+  sheetSave.setAttribute("aria-label", saveName(item) + " をファイルに保存");
+  sheet.classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+function closeSheet() {
+  state.sheetId = null;
+  sheet.classList.remove("show");
+  sheetMid.textContent = "";
+  document.body.style.overflow = "";
+}
+$("sheet-close").addEventListener("click", closeSheet);
+sheetSave.addEventListener("click", function () {
+  var item = state.items.filter(function (i) { return i.id === state.sheetId; })[0];
+  if (item) saveItem(item);
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && state.sheetId != null) closeSheet();
+});
+
+/* ---------- Preview on paste ---------- */
+var previewSeq = 0, previewTimer = null;
+function schedulePreview() {
+  var trimmed = urlInput.value.trim();
+  previewBox.classList.remove("show");
+  previewBox.textContent = "";
+  previewError.hidden = true;
+  checking.hidden = true;
+  var seq = ++previewSeq;
+  if (!/^https?:\/\/\S+$/.test(trimmed)) return;
+  var videoId = parseYouTubeId(trimmed);
+  if (!videoId) return;
+  checking.hidden = false;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(function () {
+    fetchYouTubeInfo(videoId).then(function (info) {
+      if (previewSeq !== seq) return;
+      checking.hidden = true;
+      if (!info) {
+        previewError.textContent = "動画が見つからない。非公開・削除済みか、リンクが違うかも。";
+        previewError.hidden = false;
+        return;
+      }
+      var img = el("img");
+      img.src = thumbUrl(videoId);
+      img.alt = "";
+      previewBox.appendChild(img);
+      var min = el("div", "min0");
+      min.appendChild(el("p", "t", info.title));
+      if (info.author) min.appendChild(el("p", "a", info.author));
+      previewBox.appendChild(min);
+      previewBox.classList.add("show");
+    });
+  }, 200);
+}
+
+/* ---------- Download flow ---------- */
+function startDownload() {
+  if (state.busy) return;
+  var trimmed = urlInput.value.trim();
+  if (!trimmed) { setUrlError("リンクを貼って"); return; }
+  if (!/^https?:\/\/\S+$/.test(trimmed)) { setUrlError("httpから始まるリンクを貼って"); return; }
+  setUrlError("");
+  var format = state.format;
+  var spec = format === "mp4" ? state.quality : state.bitrate;
+  var norm = normalizeUrl(trimmed);
+  var existing = state.items.filter(function (i) {
+    return i.format === format && i.sourceUrl === norm.url &&
+      (format === "mp4" ? i.quality === spec : i.bitrate === spec);
+  })[0];
+  if (existing) {
+    state.resultId = existing.id;
+    setNotice("取得済みのファイルを表示してる");
+    renderResult();
+    return;
+  }
+  setNotice("");
+  state.resultId = null;
+  renderResult();
+  state.busy = true;
+  goStarted = Date.now();
+  goBytes = 0;
+  renderGo();
+  goTimer = setInterval(renderGo, 500);
+  convert(trimmed, format, spec, function (total) {
+    if (total > goBytes) goBytes = total;
+  }).then(function (made) {
+    var blob = new Blob([made.bytes], { type: format === "mp4" ? "video/mp4" : "audio/mpeg" });
+    var item = {
+      id: state.nextId++,
+      format: made.format,
+      title: made.title,
+      author: made.author,
+      bitrate: made.bitrate,
+      quality: made.quality,
+      sizeBytes: made.bytes.length,
+      blob: blob,
+      objectUrl: URL.createObjectURL(blob),
+      thumbUrl: made.thumbUrl,
+      sourceUrl: made.sourceUrl,
+      createdAt: new Date()
+    };
+    state.items.unshift(item);
+    state.resultId = item.id;
+    setNotice("取得できた。下のボタンで保存して");
+    renderResult();
+    renderHistory();
+  }).catch(function (error) {
+    setNotice(error && error.message ? error.message : "取得に失敗した。もう一度試して");
+  }).finally(function () {
+    state.busy = false;
+    clearInterval(goTimer);
+    renderGo();
+  });
+}
+
+urlInput.addEventListener("input", function () {
+  clearBtn.classList.toggle("show", !!urlInput.value);
+  setUrlError("");
+  schedulePreview();
+});
+urlInput.addEventListener("keydown", function (event) {
+  if (event.key === "Enter") startDownload();
+});
+clearBtn.addEventListener("click", function () {
+  urlInput.value = "";
+  clearBtn.classList.remove("show");
+  schedulePreview();
+  urlInput.focus();
+});
+$("paste").addEventListener("click", function () {
+  if (!navigator.clipboard || !navigator.clipboard.readText) {
+    setUrlError("貼り付けできなかった。長押しで貼って");
+    return;
+  }
+  navigator.clipboard.readText().then(function (text) {
+    if (text.trim()) {
+      urlInput.value = text.trim();
+      clearBtn.classList.add("show");
+      setUrlError("");
+      schedulePreview();
+    } else {
+      setUrlError("クリップボードが空やった");
+    }
+  }).catch(function () {
+    setUrlError("貼り付けできなかった。長押しで貼って");
+  });
+});
+$("fmt-mp3").addEventListener("click", function () { state.format = "mp3"; renderSpecs(); });
+$("fmt-mp4").addEventListener("click", function () { state.format = "mp4"; renderSpecs(); });
+goBtn.addEventListener("click", startDownload);
+
+renderSpecs();
+renderHistory();
+</script>
+</body>
+</html>
