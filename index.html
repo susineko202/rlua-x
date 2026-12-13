@@ -583,10 +583,124 @@
       .feedback-textarea:focus { border-color: var(--accent); }
       .feedback-input::placeholder,
       .feedback-textarea::placeholder { color: #5b6572; }
+      .feedback-status {
+        margin: 0 0 0.75rem;
+        padding: 0.625rem 0.875rem;
+        border: 1px solid rgba(52, 211, 153, 0.45);
+        border-radius: 0.75rem;
+        background: rgba(52, 211, 153, 0.1);
+        color: #a7f3d0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.55;
+      }
+      .feedback-status[hidden] { display: none; }
+      .feedback-icon-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      .feedback-icon-preview {
+        position: relative;
+        width: 3.5rem;
+        height: 3.5rem;
+        flex-shrink: 0;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--accent);
+      }
+      .feedback-icon-preview img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+      }
+      .feedback-icon-preview img[hidden] { display: none; }
+      .feedback-icon-initial {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        font-size: 1.375rem;
+        font-weight: 700;
+      }
+      .feedback-icon-initial[hidden] { display: none; }
+      .feedback-icon-choose {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        min-height: 2.75rem;
+        padding: 0.625rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .feedback-icon-choose svg { width: 16px; height: 16px; }
+      .feedback-icon-clear {
+        min-height: 2.75rem;
+        padding: 0.625rem 0.75rem;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--dim);
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      .feedback-icon-clear[hidden] { display: none; }
+      .feedback-icon-note {
+        margin: 0.5rem 0 0;
+        font-size: 0.8125rem;
+        line-height: 1.55;
+        color: var(--dim);
+      }
+      .feedback-send {
+        width: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 3rem;
+        padding: 0.75rem 1rem;
+        border: 2px solid #ffffff;
+        border-radius: 999px;
+        background: #000000;
+        color: #ffffff;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      .feedback-send svg { width: 18px; height: 18px; }
+      .feedback-send:disabled { opacity: 0.45; }
+      .feedback-list-link {
+        width: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.875rem;
+        margin-top: 0.625rem;
+        padding: 0.625rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .feedback-list-link svg { width: 16px; height: 16px; }
       .feedback-actions {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
+        margin-top: 0.625rem;
       }
       .feedback-open {
         flex: 1;
@@ -596,14 +710,14 @@
         gap: 0.5rem;
         min-height: 2.875rem;
         padding: 0.625rem 1rem;
-        border: 2px solid #ffffff;
+        border: 1px solid var(--border);
         border-radius: 999px;
-        background: #000000;
-        color: #ffffff;
-        font-weight: 700;
+        background: transparent;
+        color: var(--dim);
+        font-weight: 600;
         text-decoration: none;
       }
-      .feedback-open svg { width: 18px; height: 18px; }
+      .feedback-open svg { width: 16px; height: 16px; }
       .feedback-copy {
         display: inline-flex;
         align-items: center;
@@ -1535,8 +1649,42 @@
           <h2 id="feedbackTitle">フィードバック</h2>
         </div>
         <div class="panel-body">
-          <p class="panel-note">GitHubのIssueとして開くよ（送るにはGitHubアカウントが必要）。</p>
+          <p class="panel-note">送ったフィードバックは、一覧ページにアイコンと名前付きで表示されるよ。</p>
+          <p class="feedback-status" id="feedbackStatus" role="status" hidden></p>
           <p class="panel-error" id="feedbackError" role="alert" hidden></p>
+          <div class="feedback-field">
+            <label class="key-label" for="feedbackNameInput">名前</label>
+            <input
+              class="feedback-input"
+              id="feedbackNameInput"
+              type="text"
+              autocomplete="off"
+              maxlength="30"
+              placeholder="ゲスト"
+            />
+          </div>
+          <div class="feedback-field">
+            <span class="key-label" id="feedbackIconLabel">アイコン（任意）</span>
+            <div class="feedback-icon-row">
+              <div class="feedback-icon-preview" aria-hidden="true">
+                <span class="feedback-icon-initial" id="feedbackIconInitial">ゲ</span>
+                <img id="feedbackIconPreview" alt="" hidden />
+              </div>
+              <label class="feedback-icon-choose" for="feedbackIconInput">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                画像を選ぶ
+              </label>
+              <input
+                class="sr-only"
+                id="feedbackIconInput"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-label="アイコン画像を選ぶ"
+              />
+              <button type="button" class="feedback-icon-clear" id="feedbackIconClearBtn" hidden>外す</button>
+            </div>
+            <p class="feedback-icon-note">選ばなければ、名前の頭文字アイコンになるよ。</p>
+          </div>
           <div class="feedback-field">
             <label class="key-label" for="feedbackTitleInput">タイトル</label>
             <input
@@ -1544,6 +1692,7 @@
               id="feedbackTitleInput"
               type="text"
               autocomplete="off"
+              maxlength="100"
               placeholder="例：画像生成でエラーが出る"
             />
           </div>
@@ -1552,9 +1701,23 @@
             <textarea
               class="feedback-textarea"
               id="feedbackBodyInput"
+              maxlength="2000"
               placeholder="直してほしいところ、欲しい機能、バグの様子など…"
             ></textarea>
           </div>
+          <button type="button" class="feedback-send" id="feedbackSendBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 3 9-3 9 19-9Z"/><path d="M6 12h16"/></svg>
+            <span id="feedbackSendLabel">フィードバックを送る</span>
+          </button>
+          <a
+            class="feedback-list-link"
+            href="https://rlua-feedback.loxd.workers.dev/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            みんなのフィードバックを見る
+          </a>
           <div class="feedback-actions">
             <a
               class="feedback-open"
@@ -1782,6 +1945,7 @@
         var PROFILE_KEY = "rluaX.profileName";
         var BACKGROUND_KEY = "rluaX.backgroundX";
         var FEEDBACK_URL = "https://github.com/susineko202/rlua-x/issues/new";
+        var FEEDBACK_API_URL = "https://rlua-feedback.loxd.workers.dev/api/feedback";
         var MODELS = [
           "openai/gpt-oss-120b",
           "llama-3.3-70b-versatile",
@@ -1848,10 +2012,21 @@
         var goalsNoteEl = document.getElementById("goalsNote");
         var goalInput = document.getElementById("goalInput");
         var feedbackOverlay = document.getElementById("feedbackOverlay");
+        var feedbackNameInput = document.getElementById("feedbackNameInput");
+        var feedbackIconInput = document.getElementById("feedbackIconInput");
+        var feedbackIconPreview = document.getElementById("feedbackIconPreview");
+        var feedbackIconInitial = document.getElementById("feedbackIconInitial");
+        var feedbackIconClearBtn = document.getElementById("feedbackIconClearBtn");
         var feedbackTitleInput = document.getElementById("feedbackTitleInput");
         var feedbackBodyInput = document.getElementById("feedbackBodyInput");
         var feedbackError = document.getElementById("feedbackError");
+        var feedbackStatus = document.getElementById("feedbackStatus");
+        var feedbackSendBtn = document.getElementById("feedbackSendBtn");
+        var feedbackSendLabel = document.getElementById("feedbackSendLabel");
         var feedbackOpenBtn = document.getElementById("feedbackOpenBtn");
+        var feedbackIconDataUrl = "";
+        var feedbackNameTouched = false;
+        var feedbackSending = false;
 
         var apiKey = loadKey();
         var conversations = loadConversations();
@@ -2484,6 +2659,7 @@
           openPanel(goalsOverlay, goalInput);
         });
         document.getElementById("feedbackBtn").addEventListener("click", function () {
+          prepareFeedbackForm();
           updateFeedbackLink();
           closeDrawer();
           openPanel(feedbackOverlay, feedbackTitleInput);
@@ -2899,15 +3075,33 @@
 
         /* ----- feedback ----- */
 
+        function feedbackName() {
+          return feedbackNameInput.value.trim().slice(0, 30) || "ゲスト";
+        }
+        function updateFeedbackIconInitial() {
+          var name = feedbackName();
+          feedbackIconInitial.textContent = Array.from(name)[0] || "ゲ";
+        }
+        function prepareFeedbackForm() {
+          if (!feedbackNameTouched) {
+            feedbackNameInput.value = (profileName || "").trim().slice(0, 30) || "ゲスト";
+          }
+          updateFeedbackIconInitial();
+        }
         function feedbackValues() {
-          var title = feedbackTitleInput.value.trim();
-          var body = feedbackBodyInput.value.trim();
+          var title = feedbackTitleInput.value.trim().slice(0, 100);
+          var body = feedbackBodyInput.value.trim().slice(0, 2000);
           var effectiveTitle = title;
           if (!effectiveTitle && body) {
-            effectiveTitle = body.split("\n")[0].slice(0, 60);
+            effectiveTitle = body.split("\n")[0].slice(0, 100);
           }
           if (!effectiveTitle) effectiveTitle = "Rlua X フィードバック";
-          return { title: title, body: body, effectiveTitle: effectiveTitle };
+          return {
+            name: feedbackName(),
+            title: title,
+            body: body,
+            effectiveTitle: effectiveTitle
+          };
         }
         function updateFeedbackLink() {
           var values = feedbackValues();
@@ -2921,10 +3115,147 @@
           feedbackError.textContent = message || "";
           feedbackError.hidden = !message;
         }
+        function showFeedbackStatus(message) {
+          feedbackStatus.textContent = message || "";
+          feedbackStatus.hidden = !message;
+        }
+        feedbackNameInput.addEventListener("input", function () {
+          feedbackNameTouched = true;
+          showFeedbackError("");
+          updateFeedbackIconInitial();
+        });
         [feedbackTitleInput, feedbackBodyInput].forEach(function (input) {
           input.addEventListener("input", function () {
             showFeedbackError("");
+            showFeedbackStatus("");
             updateFeedbackLink();
+          });
+        });
+        function clearFeedbackIcon() {
+          feedbackIconDataUrl = "";
+          feedbackIconInput.value = "";
+          feedbackIconPreview.removeAttribute("src");
+          feedbackIconPreview.hidden = true;
+          feedbackIconInitial.hidden = false;
+          feedbackIconClearBtn.hidden = true;
+          updateFeedbackIconInitial();
+        }
+        feedbackIconClearBtn.addEventListener("click", function () {
+          clearFeedbackIcon();
+          showFeedbackError("");
+        });
+        feedbackIconInput.addEventListener("change", function () {
+          var file = feedbackIconInput.files && feedbackIconInput.files[0];
+          if (!file) return;
+          if (["image/png", "image/jpeg", "image/webp"].indexOf(file.type) === -1) {
+            clearFeedbackIcon();
+            showFeedbackError("アイコンはPNG・JPEG・WebPの画像を選んでね。");
+            return;
+          }
+          showFeedbackError("");
+          showFeedbackStatus("");
+          var objectUrl = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var side = Math.min(img.naturalWidth, img.naturalHeight);
+              if (!side) throw new Error("empty image");
+              var sx = (img.naturalWidth - side) / 2;
+              var sy = (img.naturalHeight - side) / 2;
+              var dataUrl = "";
+              var sizes = [96, 80, 64, 48];
+              for (var i = 0; i < sizes.length && !dataUrl; i++) {
+                var canvas = document.createElement("canvas");
+                canvas.width = sizes[i];
+                canvas.height = sizes[i];
+                var ctx = canvas.getContext("2d");
+                ctx.drawImage(img, sx, sy, side, side, 0, 0, sizes[i], sizes[i]);
+                var candidates = file.type === "image/jpeg"
+                  ? [canvas.toDataURL("image/jpeg", 0.85),
+                     canvas.toDataURL("image/jpeg", 0.65)]
+                  : [canvas.toDataURL("image/png"),
+                     canvas.toDataURL("image/jpeg", 0.85),
+                     canvas.toDataURL("image/jpeg", 0.65)];
+                for (var j = 0; j < candidates.length; j++) {
+                  if (/^data:image\/(png|jpeg|webp);base64,/.test(candidates[j]) &&
+                      candidates[j].length <= 90000) {
+                    dataUrl = candidates[j];
+                    break;
+                  }
+                }
+              }
+              if (!dataUrl) throw new Error("icon too large");
+              feedbackIconDataUrl = dataUrl;
+              feedbackIconPreview.src = dataUrl;
+              feedbackIconPreview.hidden = false;
+              feedbackIconInitial.hidden = true;
+              feedbackIconClearBtn.hidden = false;
+            } catch (e) {
+              clearFeedbackIcon();
+              showFeedbackError("その画像はアイコンにできなかったよ。別の画像で試してね。");
+            } finally {
+              URL.revokeObjectURL(objectUrl);
+            }
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(objectUrl);
+            clearFeedbackIcon();
+            showFeedbackError("その画像は読み込めなかったよ。別の画像で試してね。");
+          };
+          img.src = objectUrl;
+        });
+        feedbackSendBtn.addEventListener("click", function () {
+          if (feedbackSending) return;
+          var values = feedbackValues();
+          if (!values.title && !values.body) {
+            showFeedbackStatus("");
+            showFeedbackError("フィードバックを書いてね。");
+            feedbackTitleInput.focus();
+            return;
+          }
+          var payload = {
+            name: values.name,
+            title: values.effectiveTitle,
+            body: values.body
+          };
+          if (feedbackIconDataUrl) payload.icon = feedbackIconDataUrl;
+          feedbackSending = true;
+          feedbackSendBtn.disabled = true;
+          feedbackSendLabel.textContent = "送信中…";
+          showFeedbackError("");
+          showFeedbackStatus("");
+          fetch(FEEDBACK_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              return { res: res, data: data || {} };
+            });
+          }).then(function (result) {
+            if (result.res.ok && result.data.ok !== false) {
+              feedbackTitleInput.value = "";
+              feedbackBodyInput.value = "";
+              updateFeedbackLink();
+              showFeedbackStatus("送れたよ！「みんなのフィードバックを見る」から一覧で見られるよ。");
+              return;
+            }
+            if (result.res.status === 429) {
+              showFeedbackError("連投制限にかかったよ。少し待ってから、もう一度送ってね。");
+              return;
+            }
+            var serverMessage = result.data.error || result.data.message;
+            showFeedbackError(
+              typeof serverMessage === "string" && serverMessage
+                ? "送れなかったよ：" + serverMessage
+                : "送れなかったよ（" + result.res.status + "）。少し待ってから試してね。"
+            );
+          }).catch(function () {
+            showFeedbackError("送れなかったよ。通信を確認して、もう一度試してね。");
+          }).then(function () {
+            feedbackSending = false;
+            feedbackSendBtn.disabled = false;
+            feedbackSendLabel.textContent = "フィードバックを送る";
           });
         });
         feedbackOpenBtn.addEventListener("click", function (e) {
