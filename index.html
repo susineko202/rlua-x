@@ -140,21 +140,6 @@
         -webkit-backdrop-filter: blur(16px);
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
       }
-      .drawer-new {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin: 0.75rem 3.5rem 0.75rem 0.75rem;
-        min-height: 2.75rem;
-        padding: 0.625rem 1rem;
-        border: 0;
-        border-radius: 0.75rem;
-        background: var(--accent);
-        color: var(--on-accent);
-        font-size: 0.875rem;
-        font-weight: 600;
-      }
-      .drawer-new svg { width: 18px; height: 18px; }
       .drawer-close {
         position: absolute;
         top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
@@ -162,7 +147,7 @@
       }
       .drawer-label {
         margin: 0;
-        padding: 0.5rem 1rem 0.25rem;
+        padding: 1.125rem 3.5rem 0.5rem 1rem;
         font-size: 0.75rem;
         font-weight: 600;
         color: var(--dim);
@@ -232,6 +217,90 @@
         color: #ffffff;
         font-size: 0.75rem;
         font-weight: 600;
+      }
+      .conv-snippet {
+        display: block;
+        margin-top: 0.125rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.75rem;
+        color: var(--dim);
+      }
+      .drawer-search {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.25rem 0.75rem 0.5rem;
+        padding: 0 0.375rem 0 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: #000000;
+      }
+      .drawer-search[hidden] { display: none; }
+      .drawer-search:focus-within { border-color: var(--accent); }
+      .drawer-search > svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        color: var(--dim);
+      }
+      .drawer-search input {
+        flex: 1;
+        min-width: 0;
+        min-height: 2.75rem;
+        padding: 0.625rem 0;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font-size: 16px;
+        outline: none;
+      }
+      .drawer-search input::placeholder { color: #5b6572; }
+      .drawer-search input::-webkit-search-cancel-button { display: none; }
+      .drawer-search-clear {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        flex-shrink: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--dim);
+      }
+      .drawer-search-clear[hidden] { display: none; }
+      .drawer-search-clear svg { width: 16px; height: 16px; }
+      .drawer-footer {
+        flex-shrink: 0;
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.625rem 0.75rem;
+        border-top: 1px solid var(--border);
+      }
+      .drawer-foot-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0.625rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      .drawer-foot-btn svg { width: 18px; height: 18px; }
+      .drawer-foot-btn.active {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+        color: #ddd6fe;
       }
 
       .chat-scroll {
@@ -688,6 +757,9 @@
         position: relative;
         width: 100%;
         max-width: 26rem;
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 1.5rem 1.25rem 1.25rem;
         border: 1px solid var(--border);
         border-radius: 1rem;
@@ -795,6 +867,40 @@
         font-weight: 600;
       }
       .key-delete[hidden] { display: none; }
+      .settings-section {
+        margin-top: 1.25rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--border);
+      }
+      .settings-select {
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0.625rem 0.875rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: #000000;
+        color: var(--text);
+        font-size: 16px;
+        outline: none;
+      }
+      .settings-select:focus { border-color: var(--accent); }
+      .settings-danger {
+        width: 100%;
+        min-height: 2.75rem;
+        margin-top: 0.75rem;
+        padding: 0.625rem 1rem;
+        border: 1px solid rgba(252, 165, 165, 0.45);
+        border-radius: 0.75rem;
+        background: transparent;
+        color: var(--danger);
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      .settings-danger.confirm {
+        border-color: #dc2626;
+        background: #dc2626;
+        color: #ffffff;
+      }
     </style>
   </head>
   <body>
@@ -813,7 +919,7 @@
           <button type="button" class="icon-btn" id="newChatBtn" aria-label="新しい会話を始める">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg>
           </button>
-          <button type="button" class="icon-btn" id="keyBtn" aria-label="Gemini APIキーの設定">
+          <button type="button" class="icon-btn" id="keyBtn" aria-label="設定を開く">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
           </button>
         </div>
@@ -849,21 +955,43 @@
 
     <div class="drawer-overlay" id="drawerOverlay" hidden>
       <aside class="drawer" aria-label="会話履歴">
-        <button type="button" class="drawer-new" id="drawerNewBtn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg>
-          新しい会話
-        </button>
         <button type="button" class="icon-btn drawer-close" id="drawerCloseBtn" aria-label="履歴を閉じる">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
         <p class="drawer-label">会話履歴</p>
+        <div class="drawer-search" id="drawerSearchWrap" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            id="drawerSearchInput"
+            type="search"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="会話を検索…"
+            aria-label="会話履歴を検索"
+          />
+          <button type="button" class="drawer-search-clear" id="drawerSearchClear" aria-label="検索を消す" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
         <div class="drawer-list" id="drawerList"></div>
+        <div class="drawer-footer">
+          <button type="button" class="drawer-foot-btn" id="drawerSearchBtn" aria-expanded="false" aria-controls="drawerSearchWrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            検索
+          </button>
+          <button type="button" class="drawer-foot-btn" id="drawerSettingsBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            設定
+          </button>
+        </div>
       </aside>
     </div>
 
     <div class="key-overlay" id="keyOverlay" hidden>
       <div class="key-card" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
-        <h2 id="keyTitle">Gemini APIキー</h2>
+        <h2 id="keyTitle">設定</h2>
         <button type="button" class="icon-btn key-close" id="keyCloseBtn" aria-label="閉じる">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
@@ -891,6 +1019,21 @@
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studioで無料キーを取る</a>
           <button type="button" class="key-delete" id="keyDeleteBtn" hidden>キーを消す</button>
         </div>
+        <div class="settings-section">
+          <label class="key-label" for="modelSelect">モデル</label>
+          <select class="settings-select" id="modelSelect">
+            <option value="">自動（おすすめ）</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash（標準）</option>
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite（軽い）</option>
+            <option value="gemini-2.0-flash-lite">Gemini 2.0 Flash-Lite（最軽量）</option>
+          </select>
+          <p class="key-note">選ぶとすぐ反映される。選んだモデルがこのキーで使えない時は、自動で別のモデルに切り替える。</p>
+        </div>
+        <div class="settings-section">
+          <p class="key-label" id="historyCount">会話履歴</p>
+          <button type="button" class="settings-danger" id="clearHistoryBtn">会話履歴を全部消す</button>
+        </div>
       </div>
     </div>
 
@@ -899,6 +1042,7 @@
         "use strict";
 
         var STORAGE_KEY = "rluaX.geminiApiKey";
+        var MODEL_KEY = "rluaX.model";
         var CONV_KEY = "rluaX.conversations.v1";
         var ACTIVE_KEY = "rluaX.activeConversationId";
         var MODELS = [
@@ -940,6 +1084,13 @@
         var keyEyeBtn = document.getElementById("keyEyeBtn");
         var drawerOverlay = document.getElementById("drawerOverlay");
         var drawerList = document.getElementById("drawerList");
+        var drawerSearchWrap = document.getElementById("drawerSearchWrap");
+        var drawerSearchInput = document.getElementById("drawerSearchInput");
+        var drawerSearchClear = document.getElementById("drawerSearchClear");
+        var drawerSearchBtn = document.getElementById("drawerSearchBtn");
+        var modelSelect = document.getElementById("modelSelect");
+        var clearHistoryBtn = document.getElementById("clearHistoryBtn");
+        var historyCountEl = document.getElementById("historyCount");
 
         var apiKey = loadKey();
         var conversations = loadConversations();
@@ -947,8 +1098,27 @@
         var draftFiles = [];
         var sending = false;
         var preparing = false;
-        var preferredModel = 0;
+        var selectedModel = loadSelectedModel();
+        var preferredModel = selectedModel ? MODELS.indexOf(selectedModel) : 0;
         var confirmDeleteId = null;
+        var searchQuery = "";
+        var lastFiltered = [];
+        var confirmClearHistory = false;
+
+        function loadSelectedModel() {
+          try {
+            var value = window.localStorage.getItem(MODEL_KEY) || "";
+            return MODELS.indexOf(value) !== -1 ? value : "";
+          } catch (e) {
+            return "";
+          }
+        }
+        function storeSelectedModel(value) {
+          try {
+            if (value) window.localStorage.setItem(MODEL_KEY, value);
+            else window.localStorage.removeItem(MODEL_KEY);
+          } catch (e) { /* keep in memory */ }
+        }
 
         function loadKey() {
           try {
@@ -1084,9 +1254,18 @@
           keyCloseBtn.style.display = apiKey ? "" : "none";
           updateComposer();
         }
+        function resetClearHistoryBtn() {
+          confirmClearHistory = false;
+          clearHistoryBtn.classList.remove("confirm");
+          clearHistoryBtn.textContent = "会話履歴を全部消す";
+          historyCountEl.textContent =
+            "会話履歴（" + conversations.length + "件）";
+        }
         function openKeyPanel() {
           keyInput.value = apiKey;
           keyInput.type = "password";
+          modelSelect.value = selectedModel;
+          resetClearHistoryBtn();
           keyEyeBtn.setAttribute("aria-label", "キーを表示する");
           keyError.hidden = true;
           keyError.textContent = "";
@@ -1121,7 +1300,7 @@
           }
           apiKey = value;
           storeKey(apiKey);
-          preferredModel = 0;
+          preferredModel = selectedModel ? MODELS.indexOf(selectedModel) : 0;
           keyOverlay.hidden = true;
           refreshKeyUi();
           draftEl.focus();
@@ -1133,6 +1312,37 @@
           refreshKeyUi();
           keyInput.focus();
         });
+        modelSelect.addEventListener("change", function () {
+          selectedModel =
+            MODELS.indexOf(modelSelect.value) !== -1 ? modelSelect.value : "";
+          storeSelectedModel(selectedModel);
+          preferredModel = selectedModel ? MODELS.indexOf(selectedModel) : 0;
+        });
+        clearHistoryBtn.addEventListener("click", function () {
+          if (!conversations.length) {
+            clearHistoryBtn.textContent = "消す履歴がないよ";
+            return;
+          }
+          if (sending) {
+            clearHistoryBtn.textContent = "送信中は消せないよ";
+            return;
+          }
+          if (!confirmClearHistory) {
+            confirmClearHistory = true;
+            clearHistoryBtn.classList.add("confirm");
+            clearHistoryBtn.textContent =
+              "本当に全部消す？もう一回押して（" + conversations.length + "件）";
+            return;
+          }
+          conversations = [];
+          activeId = null;
+          confirmDeleteId = null;
+          saveConversations();
+          renderDrawer();
+          renderConversation();
+          resetClearHistoryBtn();
+          clearHistoryBtn.textContent = "全部消したよ";
+        });
 
         /* ---------- history drawer ---------- */
 
@@ -1141,18 +1351,57 @@
           return (d.getMonth() + 1) + "/" + d.getDate() + " " +
             ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
         }
+        function conversationMatches(conv, q) {
+          if ((conv.title || "").toLowerCase().indexOf(q) !== -1) return true;
+          return (conv.messages || []).some(function (m) {
+            if ((m.text || "").toLowerCase().indexOf(q) !== -1) return true;
+            return (m.attachments || []).some(function (a) {
+              return (a.name || "").toLowerCase().indexOf(q) !== -1;
+            });
+          });
+        }
+        function conversationSnippet(conv, q) {
+          var messages = conv.messages || [];
+          for (var i = 0; i < messages.length; i++) {
+            var text = (messages[i].text || "").replace(/\s+/g, " ");
+            var at = text.toLowerCase().indexOf(q);
+            if (at === -1) continue;
+            var start = Math.max(0, at - 18);
+            var end = Math.min(text.length, at + q.length + 42);
+            return (start > 0 ? "…" : "") + text.slice(start, end) +
+              (end < text.length ? "…" : "");
+          }
+          return "";
+        }
         function renderDrawer() {
           drawerList.textContent = "";
+          var q = searchQuery.trim().toLowerCase();
+          lastFiltered = q
+            ? conversations.filter(function (conv) {
+                return conversationMatches(conv, q);
+              })
+            : conversations.slice();
           if (!conversations.length) {
             drawerList.appendChild(el("p", "drawer-empty", "まだ会話がないよ。下から話しかけてみて。"));
             return;
           }
-          conversations.forEach(function (conv) {
+          if (!lastFiltered.length) {
+            drawerList.appendChild(el(
+              "p", "drawer-empty",
+              "「" + searchQuery.trim() + "」に合う会話がないよ。"
+            ));
+            return;
+          }
+          lastFiltered.forEach(function (conv) {
             var row = el("div", "conv-row" + (conv.id === activeId ? " active" : ""));
             var openBtn = el("button", "conv-open");
             openBtn.type = "button";
             openBtn.setAttribute("aria-label", "会話を開く: " + conv.title);
             openBtn.appendChild(el("span", "conv-title", conv.title));
+            if (q) {
+              var snippet = conversationSnippet(conv, q);
+              if (snippet) openBtn.appendChild(el("span", "conv-snippet", snippet));
+            }
             openBtn.appendChild(el("span", "conv-date", formatDate(conv.updatedAt)));
             openBtn.addEventListener("click", function () {
               if (sending) return;
@@ -1189,22 +1438,60 @@
             drawerList.appendChild(row);
           });
         }
+        function setDrawerSearch(open, focusInput) {
+          drawerSearchWrap.hidden = !open;
+          drawerSearchBtn.classList.toggle("active", open);
+          drawerSearchBtn.setAttribute("aria-expanded", open ? "true" : "false");
+          if (!open) {
+            searchQuery = "";
+            drawerSearchInput.value = "";
+            drawerSearchClear.hidden = true;
+            renderDrawer();
+          } else if (focusInput) {
+            setTimeout(function () { drawerSearchInput.focus(); }, 50);
+          }
+        }
         function openDrawer() {
           confirmDeleteId = null;
-          renderDrawer();
+          setDrawerSearch(false, false);
           drawerOverlay.hidden = false;
         }
         function closeDrawer() {
           drawerOverlay.hidden = true;
         }
+        drawerSearchBtn.addEventListener("click", function () {
+          setDrawerSearch(drawerSearchWrap.hidden, true);
+        });
+        drawerSearchInput.addEventListener("input", function () {
+          searchQuery = drawerSearchInput.value;
+          drawerSearchClear.hidden = !searchQuery;
+          renderDrawer();
+        });
+        drawerSearchInput.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            setDrawerSearch(false, false);
+            drawerSearchBtn.focus();
+          } else if (e.key === "Enter" && !e.isComposing && lastFiltered.length) {
+            if (sending) return;
+            openConversation(lastFiltered[0].id);
+            closeDrawer();
+          }
+        });
+        drawerSearchClear.addEventListener("click", function () {
+          searchQuery = "";
+          drawerSearchInput.value = "";
+          drawerSearchClear.hidden = true;
+          renderDrawer();
+          drawerSearchInput.focus();
+        });
+        document.getElementById("drawerSettingsBtn").addEventListener("click", function () {
+          closeDrawer();
+          openKeyPanel();
+        });
         document.getElementById("historyBtn").addEventListener("click", openDrawer);
         document.getElementById("drawerCloseBtn").addEventListener("click", closeDrawer);
         drawerOverlay.addEventListener("click", function (e) {
           if (e.target === drawerOverlay) closeDrawer();
-        });
-        document.getElementById("drawerNewBtn").addEventListener("click", function () {
-          newChat();
-          closeDrawer();
         });
 
         function openConversation(id) {
@@ -2145,24 +2432,26 @@ contents: contents
 };
 if (useSearch) body.tools = [{ google_search: {}}];
 
-function attempt(index) {
+/* Try the model picked in settings first (or the last one that
+worked in auto mode), then wrap through the rest on 404. */
+var start = selectedModel ? MODELS.indexOf(selectedModel) : preferredModel;
+if (start < 0 || start >= MODELS.length) start = 0;
+var order = [];
+for (var i = 0; i < MODELS.length; i++) {
+order.push((start + i) % MODELS.length);
+}
+function attempt(pos) {
+var index = order[pos];
 return postToModel(MODELS[index], body).then(function (result) {
-if (result.status === 404 && index + 1 < MODELS.length) {
-return attempt(index + 1);
+if (result.status === 404 && pos + 1 < order.length) {
+return attempt(pos + 1);
 }
 if (!result.ok) throw describeHttpError(result.status, result.data);
-preferredModel = index;
+if (!selectedModel) preferredModel = index;
 return parseChatResponse(result.data);
 });
 }
-if (preferredModel >= MODELS.length) preferredModel = 0;
-return attempt(preferredModel).catch(function (err) {
-if (err && err.allModelsMissing && preferredModel!== 0) {
-preferredModel = 0;
 return attempt(0);
-}
-throw err;
-});
 }
 
 /* Chat with web search when it looks like a script hunt / freshness
