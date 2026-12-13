@@ -1449,6 +1449,26 @@
         background: #dc2626;
         color: #ffffff;
       }
+
+      /* usability pass 2026-12-13 (iPhone) */
+      button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+      .icon-btn { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; }
+      #keyBtn {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--text);
+      }
+      #drawerSettingsBtn { border-radius: 999px; }
+      .conv-del, .goal-del, .search-clear { width: 2.75rem; height: 2.75rem; }
+      .conv-open { min-height: 2.75rem; }
+      .conv-del-confirm, .lib-btn, .mini-btn, .code-tools button, .error-tools button { min-height: 2.75rem; }
+      .lib-btn, .mini-btn { padding-left: 0.75rem; padding-right: 0.75rem; font-size: 0.8125rem; }
+      .code-tools button { padding-left: 0.625rem; padding-right: 0.625rem; font-size: 0.75rem; }
+      .conv-date, .code-lang { font-size: 0.75rem; }
+      .draft-chip button { width: 2.75rem; height: 2.75rem; }
+      .chat-scroll { -webkit-overflow-scrolling: touch; }
+      .typing::after { content: "考え中…"; margin-left: 0.375rem; font-size: 0.8125rem; color: var(--dim); }
     </style>
   </head>
   <body>
@@ -1493,6 +1513,9 @@
             rows="1"
             aria-label="Rlua Xへのメッセージ"
             placeholder="Rlua Xに話しかける…"
+            enterkeyhint="enter"
+            autocapitalize="off"
+            autocomplete="off"
           ></textarea>
           <button type="submit" class="send-btn" id="sendBtn" aria-label="送信" disabled>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 3 9-3 9 19-9Z"/><path d="M6 12h16"/></svg>
@@ -3189,7 +3212,7 @@
         function updateComposer() {
           var hasContent = draftEl.value.trim().length > 0 || draftFiles.length > 0;
           sendBtn.disabled = sending || preparing || !hasContent;
-          draftEl.disabled = sending || preparing;
+          /* keep textarea enabled so the keyboard stays open */
         }
         function autoGrow() {
           draftEl.style.height = "auto";
@@ -3200,7 +3223,8 @@
           updateComposer();
         });
         draftEl.addEventListener("keydown", function (e) {
-          if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+          var isTouch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+          if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !isTouch) {
             e.preventDefault();
             composerForm.requestSubmit();
           }
@@ -4807,6 +4831,40 @@ renderDraftFiles();
 autoGrow();
 updateComposer();
 if (!apiKey) openSettings("apiKeyDetail");
+})();
+</script>
+
+<script>
+(function () {
+  var draft = document.getElementById("draft");
+  if (draft) {
+    try {
+      var saved = localStorage.getItem("rlua-draft");
+      if (saved && !draft.value) {
+        draft.value = saved;
+        draft.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    } catch (e) {}
+    draft.addEventListener("input", function () {
+      try {
+        if (draft.value) localStorage.setItem("rlua-draft", draft.value);
+        else localStorage.removeItem("rlua-draft");
+      } catch (e) {}
+    });
+    var form = draft.closest ? draft.closest("form") : null;
+    if (form) form.addEventListener("submit", function () {
+      try { localStorage.removeItem("rlua-draft"); } catch (e) {}
+    });
+  }
+  if (window.visualViewport) {
+    var app = document.querySelector(".app");
+    var fit = function () {
+      if (app) app.style.height = window.visualViewport.height + "px";
+      window.scrollTo(0, 0);
+    };
+    window.visualViewport.addEventListener("resize", fit);
+    fit();
+  }
 })();
 </script>
 </body>
