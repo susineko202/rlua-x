@@ -1767,7 +1767,7 @@
                 </button>
                 <div class="settings-detail" id="apiKeyDetail" hidden>
                   <form id="keyForm">
-                    <label class="key-label" for="keyInput">自分の無料Groq APIキー</label>
+                    <label class="key-label" for="keyInput">自分の無料Gemini APIキー</label>
                     <div class="key-row">
                       <input
                         id="keyInput"
@@ -1776,18 +1776,18 @@
                         autocapitalize="off"
                         autocorrect="off"
                         spellcheck="false"
-                        placeholder="gsk_…"
+                        placeholder="AIza…"
                       />
                       <button type="button" class="icon-btn key-eye" id="keyEyeBtn" aria-label="キーを表示する">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
                       </button>
                     </div>
-                    <p class="key-note">キーはこのブラウザのlocalStorageにだけ保存されて、Groq以外へは送られない。会話履歴もこのブラウザにだけ保存される。画像生成とGIF化はキーなしでも使えるよ。</p>
+                    <p class="key-note">キーはこのブラウザのlocalStorageにだけ保存されて、Google（Gemini）以外へは送られない。会話履歴もこのブラウザにだけ保存される。画像生成とGIF化はキーなしでも使えるよ。</p>
                     <p class="key-error" id="keyError" role="alert" hidden></p>
                     <button type="submit" class="key-save" id="keySaveBtn">保存して使う</button>
                   </form>
                   <div class="key-links">
-                    <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Groq Consoleで無料キーを取る</a>
+                    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studioで無料キーを取る</a>
                     <button type="button" class="key-delete" id="keyDeleteBtn" hidden>キーを消す</button>
                   </div>
                 </div>
@@ -1803,12 +1803,11 @@
                   <label class="key-label" for="modelSelect">モデル</label>
                   <select class="settings-select" id="modelSelect">
                     <option value="">自動（おすすめ）</option>
-                    <option value="openai/gpt-oss-120b">GPT-OSS 120B（標準）</option>
-                    <option value="llama-3.3-70b-versatile">Llama 3.3 70B</option>
-                    <option value="openai/gpt-oss-20b">GPT-OSS 20B（軽い）</option>
-                    <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant（最軽量）</option>
+                    <option value="gemini-2.5-flash">Gemini 2.5 Flash（標準）</option>
+                    <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite（軽い）</option>
+                    <option value="gemini-2.5-pro">Gemini 2.5 Pro（高性能）</option>
                   </select>
-                  <p class="key-note">選ぶとすぐ反映される。選んだモデルがこのキーで使えない時は、自動で別のモデルに切り替える。写真添付の時は画像対応モデル、Web検索の時は検索内蔵モデルを自動で使うよ。</p>
+                  <p class="key-note">選ぶとすぐ反映される。選んだモデルがこのキーで使えない時は、自動で別のモデルに切り替える。写真・動画フレームも同じモデルで見て、Web検索の時はGoogle検索グラウンディングを自動で使うよ。</p>
                 </div>
               </div>
             </div>
@@ -1866,7 +1865,7 @@
                   <svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                 </button>
                 <div class="settings-detail" id="aboutDetail" hidden>
-                  <p class="about-text">Rlua X 公開版（2026.12.13）。チャットはGroq、画像生成はPollinations、GIF化とPDFの文字取り出しはブラウザの中で動くよ。APIキー・会話履歴・ライブラリ・目標・設定は、このブラウザのlocalStorageにだけ保存される。</p>
+                  <p class="about-text">Rlua X 公開版（2026.12.13）。チャットはGemini、画像生成はPollinations、GIF化とPDFの文字取り出しはブラウザの中で動くよ。APIキー・会話履歴・ライブラリ・目標・設定は、このブラウザのlocalStorageにだけ保存される。</p>
                 </div>
               </div>
             </div>
@@ -1879,7 +1878,7 @@
       (function () {
         "use strict";
 
-        var STORAGE_KEY = "rluaX.groqApiKey";
+        var STORAGE_KEY = "rluaX.geminiApiKey";
         var MODEL_KEY = "rluaX.model";
         var CONV_KEY = "rluaX.conversations.v1";
         var ACTIVE_KEY = "rluaX.activeConversationId";
@@ -1891,16 +1890,10 @@
         var BACKGROUND_KEY = "rluaX.backgroundX";
         var FEEDBACK_API_URL = "https://rlua-feedback.loxd.workers.dev/api/feedback";
         var MODELS = [
-          "openai/gpt-oss-120b",
-          "llama-3.3-70b-versatile",
-          "openai/gpt-oss-20b",
-          "llama-3.1-8b-instant"
+          "gemini-2.5-flash",
+          "gemini-2.5-flash-lite",
+          "gemini-2.5-pro"
         ];
-        var VISION_MODELS = [
-          "meta-llama/llama-4-scout-17b-16e-instruct",
-          "meta-llama/llama-4-maverick-17b-128e-instruct"
-        ];
-        var SEARCH_MODEL = "groq/compound";
         var SYSTEM_INSTRUCTION =
           "あなたはRlua X。Luau／スクリプト作成・検索・解読中心、普通の相談も可。" +
           "日本語で答える。長いコードは途中で切らない。" +
@@ -2187,10 +2180,9 @@
         }
         function modelLabel(value) {
           var labels = {
-            "openai/gpt-oss-120b": "GPT-OSS 120B",
-            "llama-3.3-70b-versatile": "Llama 3.3 70B",
-            "openai/gpt-oss-20b": "GPT-OSS 20B",
-            "llama-3.1-8b-instant": "Llama 3.1 8B"
+            "gemini-2.5-flash": "Gemini 2.5 Flash",
+            "gemini-2.5-flash-lite": "Gemini 2.5 Flash-Lite",
+            "gemini-2.5-pro": "Gemini 2.5 Pro"
           };
           return labels[value] || "自動";
         }
@@ -4025,7 +4017,7 @@ error: err && err.name === "AbortError"? "時間切れ": (err && err.message) ||
 });
 }
 
-        /* ---------- Groq API (browser -> Groq, user's own key) ---------- */
+        /* ---------- Gemini API (browser -> Google, user's own key) ---------- */
 
         function apiError(message, isKeyError, status) {
           var err = new Error(message);
@@ -4045,14 +4037,14 @@ error: err && err.name === "AbortError"? "時間切れ": (err && err.message) ||
           var lower = detail.toLowerCase();
           if (status === 401 || status === 403) {
             return apiError(
-              "APIキーが無効か、このキーでは使えないみたい。Groq Consoleでキーを確認してみて。" +
+              "APIキーが無効か、このキーでは使えないみたい。Google AI Studioでキーを確認してみて。" +
                 (detail ? "\n（" + detail + "）" : ""),
               true, status
             );
           }
           if (status === 404) {
             var missing = apiError(
-              "使えるモデルが見つからなかった。Groq Consoleでキーを確認してみて。" +
+              "使えるモデルが見つからなかった。Google AI Studioでキーを確認してみて。" +
                 (detail ? "\n（" + detail + "）" : ""),
               true, status
             );
@@ -4073,6 +4065,14 @@ error: err && err.name === "AbortError"? "時間切れ": (err && err.message) ||
               false, status
             );
           }
+          if (status === 400 && (lower.indexOf("api key") !== -1 ||
+              lower.indexOf("api_key_invalid") !== -1)) {
+            return apiError(
+              "APIキーが無効みたい。Google AI Studioでキーを確認してみて。" +
+                (detail ? "\n（" + detail + "）" : ""),
+              true, status
+            );
+          }
           if (status === 400) {
             var hint = lower.indexOf("image") !== -1
               ? "写真の形式か大きさが合わなかったかも。別の写真で試してみて。"
@@ -4084,7 +4084,7 @@ error: err && err.name === "AbortError"? "時間切れ": (err && err.message) ||
           }
           if (status >= 500) {
             return apiError(
-              "Groq側でエラーが起きてるみたい（" + status + "）。少し待ってからもう一回送ってみて。",
+              "Gemini側でエラーが起きてるみたい（" + status + "）。少し待ってからもう一回送ってみて。",
               false, status
             );
           }
@@ -4094,20 +4094,78 @@ error: err && err.name === "AbortError"? "時間切れ": (err && err.message) ||
           );
         }
 
-        function postChatCompletion(model, messages) {
-          return fetch("https://api.groq.com/openai/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": "Bearer " + apiKey
-            },
-            body: JSON.stringify({ model: model, messages: messages })
-          }).then(function (res) {
+        /* Convert the OpenAI-style messages built by buildMessages
+           into Gemini contents. Photos / video frames (data URLs)
+           become inlineData parts; the system message becomes
+           systemInstruction. */
+        function toGeminiRequest(messages, useSearch) {
+          var systemText = "";
+          var contents = [];
+          messages.forEach(function (m) {
+            if (m.role === "system") {
+              systemText = typeof m.content === "string" ? m.content : "";
+              return;
+            }
+            var parts = [];
+            if (typeof m.content === "string") {
+              parts.push({ text: m.content });
+            } else if (Array.isArray(m.content)) {
+              m.content.forEach(function (part) {
+                if (!part) return;
+                if (part.type === "text") {
+                  parts.push({ text: part.text || "" });
+                } else if (part.type === "image_url" && part.image_url) {
+                  var match = /^data:([^;]+);base64,(.*)$/.exec(
+                    part.image_url.url || ""
+                  );
+                  if (match) {
+                    parts.push({
+                      inlineData: { mimeType: match[1], data: match[2] }
+                    });
+                  }
+                }
+              });
+            }
+            if (!parts.length) parts.push({ text: "（添付を見て）" });
+            var role = m.role === "assistant" ? "model" : "user";
+            var last = contents[contents.length - 1];
+            if (last && last.role === role) {
+              last.parts = last.parts.concat(parts);
+            } else {
+              contents.push({ role: role, parts: parts });
+            }
+          });
+          var body = {
+            contents: contents,
+            generationConfig: { maxOutputTokens: 65536 }
+          };
+          if (systemText) {
+            body.systemInstruction = { parts: [{ text: systemText }] };
+          }
+          if (useSearch) {
+            body.tools = [{ google_search: {} }];
+          }
+          return body;
+        }
+
+        function postGenerateContent(model, messages, useSearch) {
+          return fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/" +
+              encodeURIComponent(model) + ":generateContent",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey
+              },
+              body: JSON.stringify(toGeminiRequest(messages, useSearch))
+            }
+          ).then(function (res) {
             return res.json().catch(function () { return null; }).then(function (data) {
               return { status: res.status, ok: res.ok, data: data };
             });
           }, function () {
-            throw apiError("Groqに通信できなかった。ネット接続を確認して、もう一回送ってみて。");
+            throw apiError("Geminiに通信できなかった。ネット接続を確認して、もう一回送ってみて。");
           });
         }
 
@@ -4196,95 +4254,69 @@ error: err && err.name === "AbortError"? "時間切れ": (err && err.message) ||
           return { messages: built, hasImages: hasImages };
         }
 
-        function extractSources(message) {
+        function extractSources(candidate) {
           var sources = [];
           var seen = {};
-          function add(url, title) {
-            if (!url || seen[url]) return;
-            seen[url] = true;
-            sources.push({ uri: url, title: title || url });
-          }
-          var tools = (message && (message.executed_tools || message.executedTools)) || [];
-          if (!Array.isArray(tools)) tools = [tools];
-          tools.forEach(function (tool) {
-            if (!tool) return;
-            var results =
-              (tool.search_results && tool.search_results.results) ||
-              tool.results || [];
-            if (Array.isArray(results) && results.length) {
-              results.forEach(function (r) {
-                if (r) add(r.url || r.uri, r.title);
-              });
-              return;
-            }
-            var serialized = "";
-            try { serialized = JSON.stringify(tool); } catch (e) { /* ignore */ }
-            var urls = serialized.match(/https?:\/\/[^\s"'\\]+/g) || [];
-            urls.forEach(function (u) {
-              add(u.replace(/[)\]}>,.。、]+$/, ""), null);
-            });
+          var grounding = candidate && candidate.groundingMetadata;
+          var chunks = (grounding && grounding.groundingChunks) || [];
+          chunks.forEach(function (chunk) {
+            var web = chunk && chunk.web;
+            if (!web || !web.uri || seen[web.uri]) return;
+            seen[web.uri] = true;
+            sources.push({ uri: web.uri, title: web.title || web.uri });
           });
           return sources.slice(0, 8);
         }
 
         function parseChatResponse(data) {
           if (!data) throw apiError("返答を読み取れなかった。もう一回送ってみて。");
-          var choice = data.choices && data.choices[0];
-          if (!choice || !choice.message) {
-            throw apiError("返答が返ってこなかった。もう一回送ってみて。");
-          }
-          if (choice.finish_reason === "content_filter") {
+          var feedback = data.promptFeedback;
+          if (feedback && feedback.blockReason) {
             throw apiError("安全フィルターで止められたみたい。言い方を変えて送ってみて。");
           }
-          var content = choice.message.content;
-          var text = "";
-          if (typeof content === "string") {
-            text = content;
-          } else if (Array.isArray(content)) {
-            text = content.map(function (part) {
-              return (part && (part.text || part.content)) || "";
-            }).join("");
+          var candidate = data.candidates && data.candidates[0];
+          if (!candidate) {
+            throw apiError("返答が返ってこなかった。もう一回送ってみて。");
           }
-          text = text.replace(/^\s*<think>[\s\S]*?<\/think>\s*/, "");
+          if (candidate.finishReason === "SAFETY" ||
+              candidate.finishReason === "PROHIBITED_CONTENT" ||
+              candidate.finishReason === "BLOCKLIST") {
+            throw apiError("安全フィルターで止められたみたい。言い方を変えて送ってみて。");
+          }
+          var parts = (candidate.content && candidate.content.parts) || [];
+          var text = parts.map(function (part) {
+            return (part && part.text) || "";
+          }).join("");
           if (!text.trim()) {
             throw apiError("返答が空だった。もう一回送ってみて。");
           }
           return {
             text: text,
-            truncated: choice.finish_reason === "length",
-            sources: extractSources(choice.message)
+            truncated: candidate.finishReason === "MAX_TOKENS",
+            sources: extractSources(candidate)
           };
         }
 
-        /* Model order: search -> groq/compound (built-in web search),
-           photos -> vision models, otherwise the model picked in
-           settings (or the last one that worked in auto mode) first,
-           wrapping through the rest on 404 / 429. */
-        function callGroqChat(messages, useSearch, hasImages) {
-          var models;
-          var isTextList = false;
-          if (useSearch) {
-            models = [SEARCH_MODEL];
-          } else if (hasImages) {
-            models = VISION_MODELS.slice();
-          } else {
-            isTextList = true;
-            var start = selectedModel ? MODELS.indexOf(selectedModel) : preferredModel;
-            if (start < 0 || start >= MODELS.length) start = 0;
-            models = [];
-            for (var i = 0; i < MODELS.length; i++) {
-              models.push(MODELS[(start + i) % MODELS.length]);
-            }
+        /* Model order: the model picked in settings (or the last
+           one that worked in auto mode) first, wrapping through the
+           rest on 404 / 429. Photos and web search use the same
+           Gemini models (multimodal + google_search grounding). */
+        function callGeminiChat(messages, useSearch, hasImages) {
+          var start = selectedModel ? MODELS.indexOf(selectedModel) : preferredModel;
+          if (start < 0 || start >= MODELS.length) start = 0;
+          var models = [];
+          for (var i = 0; i < MODELS.length; i++) {
+            models.push(MODELS[(start + i) % MODELS.length]);
           }
           function attempt(pos) {
             var model = models[pos];
-            return postChatCompletion(model, messages).then(function (result) {
+            return postGenerateContent(model, messages, useSearch).then(function (result) {
               if ((result.status === 404 || result.status === 429) &&
                   pos + 1 < models.length) {
                 return attempt(pos + 1);
               }
               if (!result.ok) throw describeHttpError(result.status, result.data);
-              if (isTextList && !selectedModel) {
+              if (!selectedModel) {
                 preferredModel = MODELS.indexOf(model);
               }
               return parseChatResponse(result.data);
@@ -4297,13 +4329,10 @@ error: err && err.name === "AbortError"? "時間切れ": (err && err.message) ||
            freshness question; if the search model cannot be used,
            retry without it and say so. */
         function chatWithFallback(messages, useSearch, hasImages, notes) {
-          if (hasImages && selectedModel && !useSearch) {
-            notes.push("写真があるので、画像対応モデルで答えたよ。");
-          }
-          return callGroqChat(messages, useSearch, hasImages).catch(function (err) {
+          return callGeminiChat(messages, useSearch, hasImages).catch(function (err) {
             if (useSearch && !(err && err.isKeyError)) {
               notes.push("Web検索が使えなかったので、検索なしで答えたよ。");
-              return callGroqChat(messages, false, hasImages);
+              return callGeminiChat(messages, false, hasImages);
             }
             throw err;
           }).then(function (result) {
@@ -4334,7 +4363,7 @@ error: err && err.name === "AbortError"? "時間切れ": (err && err.message) ||
               { role: "assistant", content: current.text },
               { role: "user", content: "続きを書いて。途切れたところからそのまま続けて、最初から書き直さないで。コードブロックの途中なら、開き直さずに続きから書いて。" }
             ]);
-            return callGroqChat(nextMessages, false, hasImages).then(function (cont) {
+            return callGeminiChat(nextMessages, false, hasImages).then(function (cont) {
               var tail = cont.text.replace(/^\s+/, "");
               var fenceCount = (current.text.match(/```/g) || []).length;
               if (fenceCount % 2 === 1) tail = tail.replace(/^```\w*\n/, "");
