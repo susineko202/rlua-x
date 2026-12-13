@@ -3083,8 +3083,7 @@
         }
         function feedbackValues() {
           var body = feedbackBodyInput.value.trim().slice(0, 2000);
-          var title = body ? body.split("\n")[0].trim().slice(0, 100) : "";
-          return { name: feedbackName(), title: title, body: body };
+          return { name: feedbackName(), body: body };
         }
         function showFeedbackError(message) {
           feedbackError.textContent = message || "";
@@ -3109,7 +3108,6 @@
           }
           var payload = {
             name: values.name,
-            title: values.title,
             body: values.body
           };
           if (profileIcon) payload.icon = profileIcon;
@@ -3132,7 +3130,7 @@
           postFeedback(payload, false).catch(function (err) {
             // 通信・CORS・プリフライトで失敗したら、アイコン無し＋
             // プリフライト不要な形で1回だけ自動で再送する
-            var retry = { name: payload.name, title: payload.title, body: payload.body };
+            var retry = { name: payload.name, body: payload.body };
             return postFeedback(retry, true).catch(function () { throw err; });
           }).then(function (result) {
             if (result.res.ok && result.data.ok !== false) {
