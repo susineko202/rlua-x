@@ -306,52 +306,62 @@
         color: #ddd6fe;
       }
 
-      /* library / goals / feedback panels */
+      /* dedicated full screens: library / goals / feedback / search / settings */
       .panel-overlay {
         position: fixed;
         inset: 0;
         z-index: 50;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-        padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
-        background: rgba(0, 0, 0, 0.55);
+        background: var(--bg);
+        animation: rl-screen-in 0.18s ease-out;
       }
       .panel-overlay[hidden] { display: none; }
+      @keyframes rl-screen-in {
+        from { transform: translateX(1.5rem); }
+        to { transform: translateX(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .panel-overlay { animation: none; }
+      }
       .panel-card {
         display: flex;
         flex-direction: column;
         width: 100%;
-        max-width: 32rem;
-        max-height: calc(100dvh - 2rem);
+        height: 100%;
+        min-height: 0;
         overflow: hidden;
-        border: 1px solid var(--border);
-        border-radius: 1rem;
-        background: color-mix(in srgb, var(--surface) 94%, transparent);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        background: var(--bg);
       }
       .panel-head {
         flex-shrink: 0;
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        padding: 1rem 1rem 0.75rem 1.25rem;
+        gap: 0.25rem;
+        min-height: calc(env(safe-area-inset-top, 0px) + 3.5rem);
+        padding: env(safe-area-inset-top, 0px)
+          max(0.75rem, calc((100vw - 48rem) / 2 + 0.75rem)) 0;
         border-bottom: 1px solid var(--border);
+        background: color-mix(in srgb, var(--surface) 85%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
       }
       .panel-head h2 {
         margin: 0;
         font-size: 1.0625rem;
         font-weight: 700;
       }
-      .panel-close { margin-left: auto; }
+      .panel-back { flex-shrink: 0; color: var(--text); }
       .panel-body {
+        flex: 1;
+        width: 100%;
+        max-width: 48rem;
+        margin: 0 auto;
         min-height: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
-        padding: 1rem 1.25rem 1.25rem;
+        -webkit-overflow-scrolling: touch;
+        padding: 1.25rem 1rem
+          calc(1.5rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
       }
       .panel-note {
         margin: 0 0 1rem;
@@ -379,6 +389,13 @@
         display: flex;
         flex-direction: column;
         gap: 0.625rem;
+      }
+      @media (min-width: 640px) {
+        .lib-list {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: start;
+        }
       }
       .lib-item {
         display: flex;
@@ -603,21 +620,17 @@
       .feedback-copy svg { width: 16px; height: 16px; }
 
       /* search screen */
-      .search-overlay {
-        align-items: flex-start;
-        padding-top: max(1rem, env(safe-area-inset-top, 0px));
-      }
-      .search-overlay .panel-card {
-        max-width: 36rem;
-        min-height: min(70dvh, 36rem);
-      }
       .search-head {
         flex-shrink: 0;
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        padding: 0.875rem 1rem 0.75rem;
+        padding: calc(env(safe-area-inset-top, 0px) + 0.625rem)
+          max(0.75rem, calc((100vw - 48rem) / 2 + 0.75rem)) 0.625rem;
         border-bottom: 1px solid var(--border);
+        background: color-mix(in srgb, var(--surface) 85%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
       }
       .search-field {
         flex: 1;
@@ -1474,10 +1487,10 @@
     <div class="panel-overlay" id="libraryOverlay" hidden>
       <div class="panel-card" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
         <div class="panel-head">
-          <h2 id="libraryTitle">ライブラリ</h2>
-          <button type="button" class="icon-btn panel-close" id="libraryCloseBtn" aria-label="ライブラリを閉じる">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <button type="button" class="icon-btn panel-back" id="libraryCloseBtn" aria-label="チャットに戻る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           </button>
+          <h2 id="libraryTitle">ライブラリ</h2>
         </div>
         <div class="panel-body">
           <p class="panel-note">生成した画像・GIF・コード・txtファイルは自動でここに保存されるよ。</p>
@@ -1490,10 +1503,10 @@
     <div class="panel-overlay" id="goalsOverlay" hidden>
       <div class="panel-card" role="dialog" aria-modal="true" aria-labelledby="goalsTitle">
         <div class="panel-head">
-          <h2 id="goalsTitle">目標</h2>
-          <button type="button" class="icon-btn panel-close" id="goalsCloseBtn" aria-label="目標を閉じる">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <button type="button" class="icon-btn panel-back" id="goalsCloseBtn" aria-label="チャットに戻る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           </button>
+          <h2 id="goalsTitle">目標</h2>
         </div>
         <div class="panel-body">
           <p class="panel-note">未完了の目標は、Rlua Xが会話で踏まえて答えるよ。</p>
@@ -1516,10 +1529,10 @@
     <div class="panel-overlay" id="feedbackOverlay" hidden>
       <div class="panel-card" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
         <div class="panel-head">
-          <h2 id="feedbackTitle">フィードバック</h2>
-          <button type="button" class="icon-btn panel-close" id="feedbackCloseBtn" aria-label="フィードバックを閉じる">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <button type="button" class="icon-btn panel-back" id="feedbackCloseBtn" aria-label="チャットに戻る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           </button>
+          <h2 id="feedbackTitle">フィードバック</h2>
         </div>
         <div class="panel-body">
           <p class="panel-note">GitHubのIssueとして開くよ（送るにはGitHubアカウントが必要）。</p>
@@ -1565,6 +1578,9 @@
     <div class="panel-overlay search-overlay" id="searchOverlay" hidden>
       <div class="panel-card" role="dialog" aria-modal="true" aria-label="会話を検索">
         <div class="search-head">
+          <button type="button" class="icon-btn panel-back" id="searchCloseBtn" aria-label="チャットに戻る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          </button>
           <div class="search-field">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <input
@@ -1581,9 +1597,6 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
           </div>
-          <button type="button" class="icon-btn" id="searchCloseBtn" aria-label="検索を閉じる">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
         </div>
         <div class="panel-body" id="searchList"></div>
       </div>
@@ -1592,10 +1605,10 @@
     <div class="panel-overlay" id="settingsOverlay" hidden>
       <div class="panel-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
         <div class="panel-head">
-          <h2 id="settingsTitle">設定</h2>
-          <button type="button" class="icon-btn panel-close" id="settingsCloseBtn" aria-label="設定を閉じる">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <button type="button" class="icon-btn panel-back" id="settingsCloseBtn" aria-label="チャットに戻る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           </button>
+          <h2 id="settingsTitle">設定</h2>
         </div>
         <div class="panel-body">
           <div class="profile-head">
