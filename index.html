@@ -3118,32 +3118,43 @@
           feedbackSendLabel.textContent = "送信中…";
           showFeedbackError("");
           showFeedbackStatus("");
-          fetch(FEEDBACK_API_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          }).then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (data) {
-              return { res: res, data: data || {} };
+          function postFeedback(body, simple) {
+            return fetch(FEEDBACK_API_URL, {
+              method: "POST",
+              headers: { "Content-Type": simple ? "text/plain;charset=UTF-8" : "application/json" },
+              body: JSON.stringify(body)
+            }).then(function (res) {
+              return res.json().catch(function () { return {}; }).then(function (data) {
+                return { res: res, data: data || {} };
+              });
             });
+          }
+          postFeedback(payload, false).catch(function (err) {
+            // 通信・CORS・プリフライトで失敗したら、アイコン無し＋
+            // プリフライト不要な形で1回だけ自動で再送する
+            var retry = { name: payload.name, title: payload.title, body: payload.body };
+            return postFeedback(retry, true).catch(function () { throw err; });
           }).then(function (result) {
             if (result.res.ok && result.data.ok !== false) {
               feedbackBodyInput.value = "";
-                  showFeedbackStatus("送れたよ！");
+              showFeedbackStatus("送れたよ！");
               return;
             }
             if (result.res.status === 429) {
-              showFeedbackError("連投制限にかかったよ。少し待ってから、もう一度送ってね。");
+              showFeedbackError("送れなかったよ：連投制限にかかった（429）。10分くらい待ってから、もう一度送ってね。");
               return;
             }
             var serverMessage = result.data.error || result.data.message;
             showFeedbackError(
-              typeof serverMessage === "string" && serverMessage
-                ? "送れなかったよ：" + serverMessage
-                : "送れなかったよ（" + result.res.status + "）。少し待ってから試してね。"
+              "送れなかったよ：サーバーが受け付けなかった（" + result.res.status +
+              (typeof serverMessage === "string" && serverMessage ? " / " + serverMessage : "") +
+              "）。この表示をそのまま教えてね。"
             );
-          }).catch(function () {
-            showFeedbackError("送れなかったよ。通信を確認して、もう一度試してね。");
+          }).catch(function (err) {
+            showFeedbackError(
+              "送れなかったよ：通信エラー（" + (err && err.message ? err.message : "fetch failed") +
+              "）。Wi-Fiや広告ブロッカーを切って、もう一度試してね。この表示をそのまま教えてね。"
+            );
           }).then(function () {
             feedbackSending = false;
             feedbackSendBtn.disabled = false;
