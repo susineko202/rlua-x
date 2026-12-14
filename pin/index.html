@@ -53,13 +53,26 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 const $=id=>document.getElementById(id);let base="";
 const setMsg=t=>$("msg").textContent=t;
 function loadHist(){try{let h=JSON.parse(localStorage.getItem("pinHist")||"[]");
- return h.map(x=>typeof x==="string"?{url:x,name:"名前なし"}:x).filter(x=>x&&x.url);}catch(e){return[];}}
+ let n=0;return h.map(x=>{const o=typeof x==="string"?{url:x,name:""}:x;
+  if(o&&(!o.name||o.name==="名前なし"))o.name="画像"+(++n);return o;}).filter(x=>x&&x.url);}catch(e){return[];}}
 function saveHist(h){localStorage.setItem("pinHist",JSON.stringify(h.slice(0,30)));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function show(imgUrl,add=true){base=imgUrl.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/736x/").split("?")[0];
+function cleanTitle(t){if(!t)return"";const ta=document.createElement("textarea");ta.innerHTML=String(t);
+ return ta.value.replace(/[#＃][^\s#＃]+/g," ").replace(/\s+/g," ").trim().slice(0,40);}
+function autoName(title,h){const t=cleanTitle(title);
+ const kw=[[/cat|kitten|ねこ|猫/i,"猫"],[/wallpaper|background|背景/i,"背景"],[/anime|アニメ/i,"アニメ"],
+  [/icon|アイコン/i,"アイコン"],[/girl|女の子/i,"女の子"],[/dog|犬/i,"犬"],[/flower|花/i,"花"]];
+ if(t&&t.length<=24&&!/[a-z]/i.test(t))return t;
+ const hits=kw.filter(([re])=>re.test(t)).map(([,v])=>v);
+ if(hits.length)return [...new Set(hits)].join("");
+ if(t)return t;
+ let n=1;const used=new Set(h.map(x=>x.name));
+ while(used.has("画像"+n))n++;return "画像"+n;}
+function show(imgUrl,add=true,title=""){base=imgUrl.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/736x/").split("?")[0];
  $("img").src=base;$("link").value=base;$("card").style.display="block";setMsg("できた");
  if(add){let h=loadHist();const old=h.find(x=>x.url===base);
-  h=h.filter(x=>x.url!==base);h.unshift({url:base,name:old?old.name:"名前なし"});saveHist(h);renderHist();}}
+  const keep=old&&old.name&&old.name!=="名前なし"&&!/^画像\d+$/.test(old.name);
+  h=h.filter(x=>x.url!==base);h.unshift({url:base,name:keep?old.name:autoName(title,h)});saveHist(h);renderHist();}}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}
  catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
   ta.select();try{document.execCommand("copy");}catch(_){}ta.remove();return true;}}
@@ -92,10 +105,13 @@ async function fetchText(u,ms=18000){const c=new AbortController();setTimeout(()
 async function fromPinId(id){const r=await fetch("https://widgets.pinterest.com/v3/pidgets/pins/info/?pin_ids="+id);
  const j=await r.json();const d=j.data&&j.data[0];if(!d)throw new Error("pin not found");
  const imgs=d.images||{};const u=(imgs["564x"]||imgs["236x"]||Object.values(imgs)[0]||{}).url;
- if(!u)throw new Error("image not found");show(u);}
+ if(!u)throw new Error("image not found");
+ show(u,true,d.description||d.title||(d.board&&d.board.name)||"");}
 function extract(text){text=text.replace(/\\u002F/g,"/").replace(/\\\//g,"/");
+ const tm=text.match(/property="og:title"[^>]*content="([^"]+)"/i)||text.match(/<title>([^<]+)<\/title>/i);
+ const title=tm?tm[1].replace(/\s*\|\s*Pinterest.*$/i,""):"";
  let m=text.match(/i\.pinimg\.com\/(?:736x|564x|originals)\/[A-Za-z0-9/_.-]+\.(?:jpg|jpeg|png|webp|gif)/i);
- if(m)return{img:"https://"+m[0]};
+ if(m)return{img:"https://"+m[0],title};
  m=text.match(/pinterest\.[a-z.]+\/pin\/(\d{10,})/i)||text.match(/\/pin\/(\d{10,})/);
  if(m)return{id:m[1]};return null;}
 async function resolveShort(url){
@@ -111,7 +127,7 @@ async function resolveShort(url){
   u=>"https://corsproxy.io/?url="+encodeURIComponent(u)];
  for(const t of targets)for(const p of proxies){
   try{setMsg("取得中…");const text=await fetchText(p(t));const hit=extract(text);
-   if(hit&&hit.img)return show(hit.img);if(hit&&hit.id)return await fromPinId(hit.id);}catch(e){}}
+   if(hit&&hit.img)return show(hit.img,true,hit.title||"");if(hit&&hit.id)return await fromPinId(hit.id);}catch(e){}}
  throw new Error("取得できなかった。Pinterestのpin URL（pinterest.com/pin/...）で試して");}
 async function convert(){let url=$("url").value.trim();if(!url)return;
  if(!/^https?:\/\//.test(url))url="https://"+url;$("card").style.display="none";setMsg("取得中…");
