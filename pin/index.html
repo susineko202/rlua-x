@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinterest 直リンク</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+main{max-width:720px;margin:auto;padding:28px 18px 60px}h1{font-size:34px;margin:10px 0 4px}.sub{color:#aaa;margin-bottom:22px}
+.row{display:flex;gap:8px}input{flex:1;min-width:0;padding:15px;border:1px solid #333;border-radius:14px;background:#1c1c1c;color:#fff;font-size:16px}
+button{border:0;border-radius:14px;padding:14px 18px;background:#e60023;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;word-break:break-all}
+.card{display:none;background:#1a1a1a;border:1px solid #2b2b2b;border-radius:20px;padding:16px}
+.card img{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000}
+.link{width:100%;margin:14px 0 10px;font-size:14px}.btns{display:flex;flex-wrap:wrap;gap:8px}
+.hist{margin-top:26px}.hist div{padding:10px 2px;border-top:1px solid #262626;color:#ccc;word-break:break-all;cursor:pointer;font-size:14px}
+</style></head><body><main>
+<h1>Pinterest 直リンク</h1><div class="sub">pin.it / PinterestのURLを貼ると画像の直リンク（i.pinimg.com）にする</div>
+<div class="row"><input id="url" placeholder="https://pin.it/..." inputmode="url"><button id="go">変換</button></div>
+<div class="msg" id="msg"></div>
+<section class="card" id="card"><img id="img" alt="">
+<input class="link" id="link" readonly>
+<div class="btns"><button id="copy">直リンクをコピー</button><button class="ghost" id="open">画像を開く</button>
+<button class="ghost" data-size="736x">736x</button><button class="ghost" data-size="originals">originals</button><button class="ghost" data-size="564x">564x</button></div></section>
+<div class="hist" id="hist"></div></main>
+<script>
+const $=id=>document.getElementById(id);let base="";
+const setMsg=t=>$("msg").textContent=t;
+function show(imgUrl){base=imgUrl.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/736x/").split("?")[0];
+ $("img").src=base;$("link").value=base;$("card").style.display="block";setMsg("できた");
+ let h=JSON.parse(localStorage.getItem("pinHist")||"[]").filter(x=>x!==base);h.unshift(base);localStorage.setItem("pinHist",JSON.stringify(h.slice(0,20)));renderHist();}
+function renderHist(){$("hist").innerHTML=JSON.parse(localStorage.getItem("pinHist")||"[]").map(x=>`<div>${x}</div>`).join("");
+ document.querySelectorAll(".hist div").forEach(d=>d.onclick=()=>show(d.textContent));}
+async function fetchText(u,ms=18000){const c=new AbortController();setTimeout(()=>c.abort(),ms);
+ const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.text();}
+async function fromPinId(id){const r=await fetch("https://widgets.pinterest.com/v3/pidgets/pins/info/?pin_ids="+id);
+ const j=await r.json();const d=j.data&&j.data[0];if(!d)throw new Error("pin not found");
+ const imgs=d.images||{};const u=(imgs["564x"]||imgs["236x"]||Object.values(imgs)[0]||{}).url;
+ if(!u)throw new Error("image not found");show(u);}
+function extract(text){text=text.replace(/\\u002F/g,"/").replace(/\\\//g,"/");
+ let m=text.match(/i\.pinimg\.com\/(?:736x|564x|originals)\/[A-Za-z0-9/_.-]+\.(?:jpg|jpeg|png|webp|gif)/i);
+ if(m)return{img:"https://"+m[0]};
+ m=text.match(/pinterest\.[a-z.]+\/pin\/(\d{10,})/i)||text.match(/\/pin\/(\d{10,})/);
+ if(m)return{id:m[1]};return null;}
+async function resolveShort(url){
+ const code=(url.match(/pin\.it\/([A-Za-z0-9]+)/)||[])[1];
+ const targets=[url];if(code)targets.push("https://api.pinterest.com/url_shortener/"+code+"/redirect/");
+ const proxies=[
+  u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),
+  u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u),
+  u=>"https://cors.eu.org/"+u,
+  u=>"https://r.jina.ai/"+u,
+  u=>"https://test.cors.workers.dev/?"+u,
+  u=>"https://api.allorigins.win/get?url="+encodeURIComponent(u),
+  u=>"https://corsproxy.io/?url="+encodeURIComponent(u)];
+ for(const t of targets)for(const p of proxies){
+  try{setMsg("取得中…");const text=await fetchText(p(t));const hit=extract(text);
+   if(hit&&hit.img)return show(hit.img);if(hit&&hit.id)return await fromPinId(hit.id);}catch(e){}}
+ throw new Error("取得できなかった。Pinterestのpin URL（pinterest.com/pin/...）で試して");}
+async function convert(){let url=$("url").value.trim();if(!url)return;
+ if(!/^https?:\/\//.test(url))url="https://"+url;$("card").style.display="none";setMsg("取得中…");
+ try{const direct=url.match(/i\.pinimg\.com\/[^/]+\/[A-Za-z0-9/_.-]+\.(?:jpg|jpeg|png|webp|gif)/i);
+  if(direct)return show("https://"+direct[0]);
+  const pin=url.match(/\/pin\/(\d{10,})/);if(pin)return await fromPinId(pin[1]);
+  if(/pin\.it\//.test(url))return await resolveShort(url);
+  throw new Error("PinterestのURLを貼って");}
+ catch(e){setMsg(e.message||"失敗した");}}
+$("go").onclick=convert;$("url").addEventListener("keydown",e=>{if(e.key==="Enter")convert();});
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("link").value);setMsg("コピーした");}
+ catch(e){$("link").select();document.execCommand("copy");setMsg("コピーした");}};
+$("open").onclick=()=>window.open($("link").value,"_blank");
+document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{
+ const u=base.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/"+b.dataset.size+"/");
+ $("link").value=u;$("img").src=u;});
+const q=new URLSearchParams(location.search).get("url");if(q){$("url").value=q;convert();}
+renderHist();
+</script></body></html>
