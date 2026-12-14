@@ -52,6 +52,11 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 <div class="row" style="margin:10px 0">
 <input id="gstart" type="number" min="0" step="0.1" placeholder="開始 秒（空=最初）">
 <input id="gend" type="number" min="0" step="0.1" placeholder="終了 秒（空=最後まで）">
+<select id="gspeed" aria-label="GIFの速度" style="flex:none;padding:15px 10px;border:1px solid #333;border-radius:14px;background:#1c1c1c;color:#fff;font-size:16px">
+<option value="0.5">0.5x</option><option value="0.75">0.75x</option>
+<option value="1" selected>1x</option><option value="1.25">1.25x</option>
+<option value="1.5">1.5x</option><option value="2">2x</option>
+</select>
 </div>
 <div class="btns"><button id="makegif">GIFにする</button>
 <button class="ghost" id="vcopy">動画リンクをコピー</button>
@@ -233,17 +238,18 @@ async function makeGif(){const v=$("vid");if(!v.src)return;
   let end=parseFloat($("gend").value);if(!end||isNaN(end)||end>v.duration)end=v.duration;
   if(end<=start)throw new Error("終了は開始より後にして");
   if(end-start>30)throw new Error("GIFは30秒まで");
-  const fps=10,w=Math.min(360,v.videoWidth||360);
+  const speed=parseFloat($("gspeed").value)||1;
+  const delay=100,step=delay/1000*speed,w=Math.min(360,v.videoWidth||360);
   const h=Math.max(2,Math.round(w*(v.videoHeight||w)/(v.videoWidth||w)));
   const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext("2d",{willReadFrequently:true});
   const gif=new GIF({workers:2,quality:10,width:w,height:h,workerScript:workerUrl});
   v.pause();
-  for(let t=start;t<end;t+=1/fps){
+  for(let t=start;t<end;t+=step){
    await new Promise((res,rej)=>{const to=setTimeout(rej,10000);
     v.onseeked=()=>{clearTimeout(to);res();};v.currentTime=Math.min(t,end-0.01);});
    ctx.drawImage(v,0,0,w,h);
-   gif.addFrame(ctx,{copy:true,delay:1000/fps});
+   gif.addFrame(ctx,{copy:true,delay});
    setMsg("GIF作成中… "+Math.round((t-start)/(end-start)*100)+"%");}
   gif.on("progress",p=>setMsg("GIF書き出し中… "+Math.round(p*100)+"%"));
   gif.on("finished",blob=>{gifBlob=blob;$("gifimg").src=URL.createObjectURL(blob);
