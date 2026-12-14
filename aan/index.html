@@ -219,20 +219,23 @@
 
 <script>
 "use strict";
-/* AAN public page: everything runs in the browser. Conversion goes
-   through cobalt community instances that answer cross-origin
-   requests (verified 2026-12-14: CORS "*" on the API and tunnel,
-   YouTube oEmbed and i.ytimg.com thumbnails likewise), so the page
-   needs no server of its own. */
+/* AAN public page: everything runs in the browser, no server.
+   YouTube conversion (verified 2026-12-14 with
+   https://youtu.be/3c0FZZke9Mk): the cobalt community instances
+   all fail now (error.api.youtube.login, or Turnstile/JWT auth),
+   so the primary path is a CORS-enabled Invidious instance
+   (api.invidious.io lists yt.chocolatemoo53.com as cors+api).
+   ?local=true makes it proxy the googlevideo streams with
+   Access-Control-Allow-Origin: *, so the browser can fetch the
+   AAC audio / H.264 video itself; MP3 is encoded in-page with
+   lamejs, MP4 is muxed in-page with ffmpeg.wasm (-c copy).
+   Cobalt (no-auth instances only) stays as a fallback. */
+var INVIDIOUS_INSTANCES = [
+  "https://yt.chocolatemoo53.com"
+];
 var COBALT_INSTANCES = [
   "https://rue-cobalt.xenon.zone",
-  "https://cobaltapi.cjs.nz",
-  "https://dog.kittycat.boo",
-  "https://cobaltapi.squair.xyz",
-  "https://lime.clxxped.lol",
-  "https://melon.clxxped.lol",
-  "https://nuko-c.meowing.de",
-  "https://api.qwkuns.me"
+  "https://cobaltapi.cjs.nz"
 ];
 var MAX_BYTES = 200 * 1024 * 1024;
 var BITRATES = [96, 128, 192, 256];
@@ -615,6 +618,276 @@ function titleFromCobaltFilename(filename, fallback) {
     .replace(/\s*\((youtube|soundcloud|tiktok|twitter|x|\d+p, h264)\)$/i, "") || fallback;
 }
 
+/* ---------- Invidious conversion (YouTube primary path) ---------- */
+var scriptCache = {};
+function loadScript(src) {
+  if (!scriptCache[src]) {
+    scriptCache[src] = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error("変換ライブラリの読み込みに失敗した")); };
+      document.head.appendChild(s);
+    });
+  }
+  return scriptCache[src];
+}
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+function fetchInvidiousInfo(instance, videoId) {
+  return fetchWithTimeout(instance + "/api/v1/videos/" + videoId + "?local=true",
+    {}, 20000).then(function (res) {
+      if (!res.ok) throw new Error("Invidious HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (!data || !data.adaptiveFormats || !data.adaptiveFormats.length) {
+        throw new Error("形式一覧が取れなかった");
+      }
+      return data;
+    });
+}
+
+/* googlevideo via the Invidious proxy: a plain full GET sometimes
+   403s, 512KB Range chunks are reliable. Content-Range is not
+   CORS-exposed, so the total comes from the format's clen and a
+   short final chunk also ends the loop. Failed chunks retry, and
+   the caller can refresh the stream URL (they expire / 403). */
+function fetchStreamChunked(getFormat, onProgress) {
+  var CHUNK = 512 * 1024;
+  var chunks = [];
+  var pos = 0;
+  var total = Number(getFormat().clen || 0) || 0;
+  if (total > MAX_BYTES) {
+    return Promise.reject(new TooLargeError("ファイルが大きすぎる（200MB超）。音質・画質を下げて試して。"));
+  }
+  function step() {
+    if (total && pos >= total) return Promise.resolve();
+    var end = total ? Math.min(pos + CHUNK - 1, total - 1) : pos + CHUNK - 1;
+    var attempt = 0;
+    function tryOnce() {
+      return fetchWithTimeout(getFormat().url,
+        { headers: { "Range": "bytes=" + pos + "-" + end } }, 60000)
+        .then(function (res) {
+          if (!res.ok && res.status !== 206) throw new Error("HTTP " + res.status);
+          return res.arrayBuffer();
+        })
+        .then(function (buf) {
+          if (!buf.byteLength) throw new Error("空のチャンク");
+          chunks.push(new Uint8Array(buf));
+          pos += buf.byteLength;
+          if (pos > MAX_BYTES) {
+            throw new TooLargeError("ファイルが大きすぎる（200MB超）。音質・画質を下げて試して。");
+          }
+          if (onProgress) onProgress(pos, total);
+          if (!total && buf.byteLength < CHUNK) total = pos;
+        })
+        .catch(function (error) {
+          if (error instanceof TooLargeError) throw error;
+          attempt++;
+          if (attempt >= 5) throw error;
+          return sleep(800 * attempt).then(function () {
+            return getFormat(true);
+          }).then(tryOnce);
+        });
+    }
+    return tryOnce().then(step);
+  }
+  return step().then(function () {
+    var bytes = new Uint8Array(pos);
+    var offset = 0;
+    chunks.forEach(function (c) { bytes.set(c, offset); offset += c.length; });
+    return bytes;
+  });
+}
+
+function pickAudioFormat(formats) {
+  var audios = formats.filter(function (f) {
+    return f.type && f.type.indexOf("audio/mp4") === 0;
+  });
+  audios.sort(function (a, b) { return Number(b.bitrate || 0) - Number(a.bitrate || 0); });
+  return audios[0] || null;
+}
+function pickVideoFormat(formats, quality) {
+  var videos = formats.filter(function (f) {
+    return f.type && f.type.indexOf("video/mp4") === 0 &&
+      f.type.indexOf("avc1") !== -1 && f.resolution;
+  });
+  videos.sort(function (a, b) {
+    return parseInt(a.resolution, 10) - parseInt(b.resolution, 10);
+  });
+  var chosen = null;
+  videos.forEach(function (f) {
+    if (parseInt(f.resolution, 10) <= quality) chosen = f;
+  });
+  return chosen || videos[0] || null;
+}
+
+function encodeMp3InBrowser(m4aBytes, bitrate) {
+  return loadScript("https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js")
+    .then(function () {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !window.lamejs) throw new Error("このブラウザではMP3変換できない");
+      var ctx = new AC();
+      var copy = m4aBytes.slice().buffer;
+      return ctx.decodeAudioData(copy).then(function (buffer) {
+        var channels = Math.min(2, buffer.numberOfChannels);
+        var sampleRate = buffer.sampleRate;
+        var length = buffer.length;
+        var leftF = buffer.getChannelData(0);
+        var rightF = channels > 1 ? buffer.getChannelData(1) : leftF;
+        var encoder = new window.lamejs.Mp3Encoder(channels, sampleRate, bitrate);
+        var parts = [];
+        var total = 0;
+        var i = 0;
+        function encodeStep() {
+          var until = Math.min(length, i + 1152 * 400);
+          for (; i < until; i += 1152) {
+            var n = Math.min(1152, length - i);
+            var left = new Int16Array(n);
+            var right = new Int16Array(n);
+            for (var j = 0; j < n; j++) {
+              var l = Math.max(-1, Math.min(1, leftF[i + j]));
+              var r = Math.max(-1, Math.min(1, rightF[i + j]));
+              left[j] = l < 0 ? l * 32768 : l * 32767;
+              right[j] = r < 0 ? r * 32768 : r * 32767;
+            }
+            var data = encoder.encodeBuffer(left, right);
+            if (data.length) { parts.push(new Uint8Array(data)); total += data.length; }
+          }
+          if (i < length) return sleep(0).then(encodeStep);
+          var end = encoder.flush();
+          if (end.length) { parts.push(new Uint8Array(end)); total += end.length; }
+          var bytes = new Uint8Array(total);
+          var offset = 0;
+          parts.forEach(function (p) { bytes.set(p, offset); offset += p.length; });
+          if (ctx.close) ctx.close().catch(function () {});
+          return bytes;
+        }
+        return encodeStep();
+      });
+    });
+}
+
+var ffmpegPromise = null;
+function loadFfmpeg() {
+  if (!ffmpegPromise) {
+    ffmpegPromise = loadScript("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/ffmpeg.js")
+      .then(function () {
+        return loadScript("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/umd/index.js");
+      })
+      .then(function () {
+        var FFmpeg = window.FFmpegWASM && window.FFmpegWASM.FFmpeg;
+        var toBlobURL = window.FFmpegUtil && window.FFmpegUtil.toBlobURL;
+        if (!FFmpeg || !toBlobURL) throw new Error("MP4変換ライブラリの読み込みに失敗した");
+        var ffmpeg = new FFmpeg();
+        var coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+        return Promise.all([
+          toBlobURL(coreBase + "/ffmpeg-core.js", "text/javascript"),
+          toBlobURL(coreBase + "/ffmpeg-core.wasm", "application/wasm"),
+          toBlobURL("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/814.ffmpeg.js", "text/javascript")
+        ]).then(function (urls) {
+          return ffmpeg.load({ coreURL: urls[0], wasmURL: urls[1], classWorkerURL: urls[2] });
+        }).then(function () { return ffmpeg; });
+      });
+  }
+  return ffmpegPromise;
+}
+function muxMp4InBrowser(videoBytes, audioBytes) {
+  return loadFfmpeg().then(function (ffmpeg) {
+    return ffmpeg.writeFile("video.mp4", videoBytes)
+      .then(function () { return ffmpeg.writeFile("audio.m4a", audioBytes); })
+      .then(function () {
+        return ffmpeg.exec(["-i", "video.mp4", "-i", "audio.m4a",
+          "-c", "copy", "-movflags", "+faststart", "out.mp4"]);
+      })
+      .then(function (code) {
+        if (code !== 0) throw new Error("MP4合成に失敗した");
+        return ffmpeg.readFile("out.mp4");
+      })
+      .then(function (data) {
+        ffmpeg.deleteFile("video.mp4").catch(function () {});
+        ffmpeg.deleteFile("audio.m4a").catch(function () {});
+        ffmpeg.deleteFile("out.mp4").catch(function () {});
+        return new Uint8Array(data);
+      });
+  });
+}
+
+function convertViaInvidious(videoId, format, spec, onProgress) {
+  var instance = INVIDIOUS_INSTANCES[0];
+  var info = null;
+  function refresh() {
+    return fetchInvidiousInfo(instance, videoId).then(function (data) {
+      info = data;
+      return data;
+    });
+  }
+  return refresh().then(function () {
+    var audioFormat = pickAudioFormat(info.adaptiveFormats);
+    if (!audioFormat) throw new Error("音声形式が見つからなかった");
+    function audioGetter(forceRefresh) {
+      if (forceRefresh) {
+        return refresh().then(function () {
+          audioFormat = pickAudioFormat(info.adaptiveFormats);
+          return audioFormat;
+        });
+      }
+      return audioFormat;
+    }
+    /* fetchStreamChunked calls getFormat() for the URL and
+       getFormat(true) to refresh it after failures. */
+    function makeGetter(getter) {
+      var current = getter(false);
+      return function (forceRefresh) {
+        if (forceRefresh) {
+          return Promise.resolve(getter(true)).then(function (f) {
+            current = f;
+            return f;
+          });
+        }
+        return current;
+      };
+    }
+    var downloaded = 0;
+    function progress(total) {
+      downloaded = Math.max(downloaded, total);
+      if (onProgress) onProgress(downloaded);
+    }
+    if (format === "mp3") {
+      return fetchStreamChunked(makeGetter(audioGetter), progress)
+        .then(function (m4a) { return encodeMp3InBrowser(m4a, spec); })
+        .then(function (bytes) {
+          if (!isMp3File(bytes)) throw new Error("MP3じゃないデータが返ってきた");
+          return { bytes: bytes, title: info.title, author: info.author || null };
+        });
+    }
+    var videoFormat = pickVideoFormat(info.adaptiveFormats, spec);
+    if (!videoFormat) throw new Error("動画形式が見つからなかった");
+    function videoGetter(forceRefresh) {
+      if (forceRefresh) {
+        return refresh().then(function () {
+          videoFormat = pickVideoFormat(info.adaptiveFormats, spec);
+          return videoFormat;
+        });
+      }
+      return videoFormat;
+    }
+    return fetchStreamChunked(makeGetter(videoGetter), progress)
+      .then(function (videoBytes) {
+        var base = downloaded;
+        return fetchStreamChunked(makeGetter(audioGetter), function (total) {
+          progress(base + total);
+        }).then(function (audioBytes) {
+          return muxMp4InBrowser(videoBytes, audioBytes);
+        });
+      })
+      .then(function (bytes) {
+        if (!isMp4File(bytes)) throw new Error("MP4じゃないデータが返ってきた");
+        return { bytes: bytes, title: info.title, author: info.author || null };
+      });
+  });
+}
+
 function convert(rawUrl, format, spec, onProgress) {
   var norm = normalizeUrl(rawUrl);
   var url = norm.url, videoId = norm.videoId;
@@ -623,15 +896,24 @@ function convert(rawUrl, format, spec, onProgress) {
   var body = format === "mp4"
     ? { url: url, downloadMode: "auto", videoQuality: String(spec), youtubeVideoCodec: "h264" }
     : { url: url, downloadMode: "audio", audioFormat: "mp3", audioBitrate: String(spec) };
-  return fetchViaCobalt(body, format === "mp4" ? isMp4File : isMp3File,
-                        format === "mp4" ? "MP4" : "MP3", onProgress)
-    .then(function (cobalt) {
+  var primary = videoId
+    ? convertViaInvidious(videoId, format, spec, onProgress)
+    : Promise.reject(new Error("YouTubeリンクじゃない"));
+  return primary.catch(function (error) {
+      if (error instanceof TooLargeError) throw error;
+      return fetchViaCobalt(body, format === "mp4" ? isMp4File : isMp3File,
+                            format === "mp4" ? "MP4" : "MP3", onProgress)
+        .then(function (cobalt) {
+          return { bytes: cobalt.bytes, filename: cobalt.filename };
+        });
+    })
+    .then(function (result) {
       return Promise.all([infoPromise, coverPromise]).then(function (pair) {
         var info = pair[0], cover = pair[1];
-        var bytes = cobalt.bytes;
-        var title = (info && info.title) ||
-          titleFromCobaltFilename(cobalt.filename, format === "mp4" ? "video" : "audio");
-        var author = info ? info.author : null;
+        var bytes = result.bytes;
+        var title = (info && info.title) || result.title ||
+          titleFromCobaltFilename(result.filename, format === "mp4" ? "video" : "audio");
+        var author = (info && info.author) || result.author || null;
         if (format === "mp3" && cover) {
           var withCover = embedCoverArt(bytes, cover, { title: title, author: author });
           if (withCover && isMp3File(withCover)) bytes = withCover;
