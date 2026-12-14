@@ -63,7 +63,10 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 <button class="ghost" id="vdl">動画を保存</button></div>
 <div id="gifwrap" style="display:none;margin-top:16px">
 <img id="gifimg" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000">
-<div class="btns" style="margin-top:10px"><button id="gifdl">GIFを保存</button></div></div>
+<input class="link" id="giflink" readonly placeholder="GIFリンク作成中…">
+<div class="btns"><button id="gifcopy">リンクコピー</button>
+<button class="ghost" id="gifopen">GIFを開く</button>
+<button class="ghost" id="gifdl">GIF保存</button></div></div>
 </section>
 <section class="card" id="fcard" style="margin-top:16px">
 <div id="finfo" class="msg" style="margin-top:0"></div>
@@ -208,10 +211,10 @@ $("imgdl").onclick=()=>{
   if(!file){setMsg("保存できなかった。画像を開いて長押しで保存して");return;}
   if(!doShare(file))fallbackDl(file);});};
 
-let gifBlob=null,fileBlob=null,fileName="";
+let gifBlob=null,gifLink="",fileBlob=null,fileName="";
 function showVideo(src,title="",link=""){const v=$("vid");v.crossOrigin="anonymous";v.src=src;
  $("vtitle").textContent=title;$("vlink").value=link||src;$("vcard").style.display="block";
- $("gifwrap").style.display="none";gifBlob=null;setMsg("動画できた");}
+ $("gifwrap").style.display="none";gifBlob=null;gifLink="";setMsg("動画できた");}
 async function fromTikTok(url){setMsg("TikTok取得中…");
  const r=await fetch("https://www.tikwm.com/api/?url="+encodeURIComponent(url));
  const j=await r.json();const d=j.data;if(!d)throw new Error("TikTok取得できなかった");
@@ -223,8 +226,39 @@ async function fromTikTok(url){setMsg("TikTok取得中…");
 $("vcopy").onclick=async()=>{await copyText($("vlink").value);setMsg("コピーした");};
 $("vdl").onclick=()=>{const a=document.createElement("a");a.href=$("vlink").value;
  a.download="video.mp4";a.target="_blank";a.click();};
-$("gifdl").onclick=()=>{if(!gifBlob)return;const a=document.createElement("a");
- a.href=URL.createObjectURL(gifBlob);a.download="video.gif";a.click();};
+async function uploadGif(){if(!gifBlob)return"";if(gifLink)return gifLink;
+ $("giflink").value="";$("giflink").placeholder="GIFリンク作成中…";
+ const file=new File([gifBlob],"video.gif",{type:"image/gif"});
+ const tries=[
+  async()=>{const fd=new FormData();fd.append("files[]",file);
+   const r=await fetch("https://uguu.se/upload.php?output=json",{method:"POST",body:fd});
+   const j=await r.json();return j.files&&j.files[0]&&j.files[0].url;},
+  async()=>{const fd=new FormData();fd.append("file",file);
+   const r=await fetch("https://tmpfiles.org/api/v1/upload",{method:"POST",body:fd});
+   const j=await r.json();const u=j.data&&j.data.url;
+   return u?u.replace("tmpfiles.org/","tmpfiles.org/dl/"):"";},
+  async()=>{const fd=new FormData();fd.append("reqtype","fileupload");fd.append("fileToUpload",file);
+   const r=await fetch("https://catbox.moe/user/api.php",{method:"POST",body:fd});
+   const t=(await r.text()).trim();return /^https:\/\//.test(t)?t:"";},
+  async()=>{const fd=new FormData();fd.append("reqtype","fileupload");fd.append("fileToUpload",file);
+   const r=await fetch("https://api.codetabs.com/v1/proxy?quest=https://catbox.moe/user/api.php",{method:"POST",body:fd});
+   const t=(await r.text()).trim();return /^https:\/\//.test(t)?t:"";}];
+ for(const fn of tries){try{const u=await fn();
+   if(u&&/^https:\/\//.test(u)){gifLink=u;$("giflink").value=u;return u;}}catch(e){}}
+ $("giflink").placeholder="リンク作れなかった。もう一回コピーを押して";return"";}
+$("gifcopy").onclick=async()=>{const u=gifLink||await uploadGif();
+ if(!u){setMsg("リンク作れなかった");return;}await copyText(u);setMsg("コピーした");};
+$("gifopen").onclick=async()=>{const u=gifLink||await uploadGif();
+ window.open(u||URL.createObjectURL(gifBlob),"_blank");};
+$("gifdl").onclick=()=>{if(!gifBlob)return;
+ const file=new File([gifBlob],"video.gif",{type:"image/gif"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  navigator.share({files:[file]}).then(()=>setMsg("写真に保存してね"))
+   .catch(e=>{if(e&&e.name!=="AbortError")gifFallback(file);});return;}
+ gifFallback(file);};
+function gifFallback(file){const a=document.createElement("a");
+ a.href=URL.createObjectURL(file);a.download="video.gif";
+ document.body.appendChild(a);a.click();a.remove();setMsg("保存した");}
 function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement("script");
  sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
 async function makeGif(){const v=$("vid");if(!v.src)return;
@@ -252,8 +286,8 @@ async function makeGif(){const v=$("vid");if(!v.src)return;
    gif.addFrame(ctx,{copy:true,delay});
    setMsg("GIF作成中… "+Math.round((t-start)/(end-start)*100)+"%");}
   gif.on("progress",p=>setMsg("GIF書き出し中… "+Math.round(p*100)+"%"));
-  gif.on("finished",blob=>{gifBlob=blob;$("gifimg").src=URL.createObjectURL(blob);
-   $("gifwrap").style.display="block";setMsg("GIFできた");});
+  gif.on("finished",blob=>{gifBlob=blob;gifLink="";$("gifimg").src=URL.createObjectURL(blob);
+   $("gifwrap").style.display="block";setMsg("GIFできた");uploadGif();});
   gif.render();
  }catch(e){setMsg("GIF失敗: "+(e.message||e));}}
 $("makegif").onclick=makeGif;
