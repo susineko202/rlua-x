@@ -95,7 +95,8 @@ function renderHist(){const h=loadHist();
   const i=+el.dataset.i;let hh=loadHist();const item=hh[i];if(!item)return;
   if(el.dataset.act==="copy"){await copyText(item.url);setMsg("コピーした");}
   else if(el.dataset.act==="open")window.open(item.url,"_blank");
-  else if(el.dataset.act==="del"){hh.splice(i,1);saveHist(hh);renderHist();}
+  else if(el.dataset.act==="del"){if(!confirm("本当に捨てますか？"))return;
+   hh.splice(i,1);saveHist(hh);renderHist();}
   else if(el.dataset.act==="show"){show(item.url,false);closeDrawer();}});}
 function openDrawer(){$("drawer").classList.add("on");$("overlay").classList.add("on");renderHist();}
 function closeDrawer(){$("drawer").classList.remove("on");$("overlay").classList.remove("on");}
