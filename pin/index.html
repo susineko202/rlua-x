@@ -2,32 +2,91 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pinterest 直リンク</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
-main{max-width:720px;margin:auto;padding:28px 18px 60px}h1{font-size:34px;margin:10px 0 4px}.sub{color:#aaa;margin-bottom:22px}
+*{box-sizing:border-box}body{margin:0;background:#0f0f0f;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:14px 16px;background:#0f0f0f;border-bottom:1px solid #222}
+#burger{width:42px;height:42px;padding:0;background:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#burger span{display:block;width:26px;height:3px;background:#fff;border-radius:3px}
+header .name{font-size:22px;font-weight:800;letter-spacing:.02em}
+main{max-width:720px;margin:auto;padding:24px 18px 60px}.sub{color:#aaa;margin-bottom:22px}
 .row{display:flex;gap:8px}input{flex:1;min-width:0;padding:15px;border:1px solid #333;border-radius:14px;background:#1c1c1c;color:#fff;font-size:16px}
 button{border:0;border-radius:14px;padding:14px 18px;background:#e60023;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
 button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;word-break:break-all}
 .card{display:none;background:#1a1a1a;border:1px solid #2b2b2b;border-radius:20px;padding:16px}
 .card img{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000}
 .link{width:100%;margin:14px 0 10px;font-size:14px}.btns{display:flex;flex-wrap:wrap;gap:8px}
-.hist{margin-top:26px}.hist div{padding:10px 2px;border-top:1px solid #262626;color:#ccc;word-break:break-all;cursor:pointer;font-size:14px}
-</style></head><body><main>
-<h1>Pinterest 直リンク</h1><div class="sub">pin.it / PinterestのURLを貼ると画像の直リンク（i.pinimg.com）にする</div>
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
+#overlay.on{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(88vw,430px);z-index:40;background:#161616;border-right:1px solid #2a2a2a;transform:translateX(-105%);transition:transform .25s;overflow-y:auto;padding:18px 16px 30px}
+#drawer.on{transform:none}
+.dhead{display:flex;align-items:flex-start;justify-content:space-between}
+.dhead h2{margin:0;font-size:30px}.dsub{color:#999;margin:4px 0 18px}
+#close{background:none;color:#fff;font-size:30px;padding:2px 8px;line-height:1}
+.hitem{display:flex;gap:14px;background:#1d1d1d;border:1px solid #2c2c2c;border-radius:18px;padding:14px;margin-bottom:14px}
+.hitem img{width:92px;height:92px;object-fit:cover;border-radius:12px;background:#000;flex:none;cursor:pointer}
+.hbody{flex:1;min-width:0}
+.namerow{display:flex;align-items:center;gap:6px}
+.namerow input{padding:9px 12px;border-radius:10px;background:#111;border:1px solid #3a3a3a;font-size:16px;font-weight:700}
+.pencil{flex:none;color:#fff;font-size:18px}
+.hurl{color:#999;font-size:13px;margin:8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtns{display:flex;align-items:center;gap:8px}
+.hbtns button{padding:8px 18px;border-radius:10px;font-size:14px}
+.hbtns .del{margin-left:auto;background:none;color:#ccc;font-size:20px;padding:4px 8px}
+.empty{color:#888;padding:10px 2px}.dfoot{color:#888;margin-top:18px;font-size:14px}
+</style></head><body>
+<header><button id="burger" aria-label="履歴を開く"><span></span><span></span><span></span></button><div class="name">Pinterest 直リンク</div></header>
+<main>
+<div class="sub">pin.it / PinterestのURLを貼ると画像の直リンク（i.pinimg.com）にする</div>
 <div class="row"><input id="url" placeholder="https://pin.it/..." inputmode="url"><button id="go">変換</button></div>
 <div class="msg" id="msg"></div>
 <section class="card" id="card"><img id="img" alt="">
 <input class="link" id="link" readonly>
 <div class="btns"><button id="copy">直リンクをコピー</button><button class="ghost" id="open">画像を開く</button>
 <button class="ghost" data-size="736x">736x</button><button class="ghost" data-size="originals">originals</button><button class="ghost" data-size="564x">564x</button></div></section>
-<div class="hist" id="hist"></div></main>
+</main>
+<div id="overlay"></div>
+<aside id="drawer">
+<div class="dhead"><div><h2>履歴</h2><div class="dsub">名前をタップして変更できる</div></div><button id="close" aria-label="閉じる">×</button></div>
+<div id="hist"></div>
+<div class="dfoot">履歴はこの端末に保存</div>
+</aside>
 <script>
 const $=id=>document.getElementById(id);let base="";
 const setMsg=t=>$("msg").textContent=t;
-function show(imgUrl){base=imgUrl.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/736x/").split("?")[0];
+function loadHist(){try{let h=JSON.parse(localStorage.getItem("pinHist")||"[]");
+ return h.map(x=>typeof x==="string"?{url:x,name:"名前なし"}:x).filter(x=>x&&x.url);}catch(e){return[];}}
+function saveHist(h){localStorage.setItem("pinHist",JSON.stringify(h.slice(0,30)));}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function show(imgUrl,add=true){base=imgUrl.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/736x/").split("?")[0];
  $("img").src=base;$("link").value=base;$("card").style.display="block";setMsg("できた");
- let h=JSON.parse(localStorage.getItem("pinHist")||"[]").filter(x=>x!==base);h.unshift(base);localStorage.setItem("pinHist",JSON.stringify(h.slice(0,20)));renderHist();}
-function renderHist(){$("hist").innerHTML=JSON.parse(localStorage.getItem("pinHist")||"[]").map(x=>`<div>${x}</div>`).join("");
- document.querySelectorAll(".hist div").forEach(d=>d.onclick=()=>show(d.textContent));}
+ if(add){let h=loadHist();const old=h.find(x=>x.url===base);
+  h=h.filter(x=>x.url!==base);h.unshift({url:base,name:old?old.name:"名前なし"});saveHist(h);renderHist();}}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}
+ catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
+  ta.select();try{document.execCommand("copy");}catch(_){}ta.remove();return true;}}
+function renderHist(){const h=loadHist();
+ $("hist").innerHTML=h.length?h.map((x,i)=>`<div class="hitem">
+  <img src="${esc(x.url)}" data-act="show" data-i="${i}" alt="">
+  <div class="hbody">
+   <div class="namerow"><input value="${esc(x.name||"名前なし")}" data-name="${i}" maxlength="60"><span class="pencil">✎</span></div>
+   <div class="hurl">${esc(x.url.replace("https://",""))}</div>
+   <div class="hbtns"><button data-act="copy" data-i="${i}">コピー</button>
+   <button class="ghost" data-act="open" data-i="${i}">開く</button>
+   <button class="del" data-act="del" data-i="${i}" aria-label="削除">🗑</button></div>
+  </div></div>`).join(""):`<div class="empty">まだ履歴はない</div>`;
+ document.querySelectorAll("[data-name]").forEach(inp=>{
+  const commit=()=>{let hh=loadHist();const i=+inp.dataset.name;
+   if(hh[i]){hh[i].name=inp.value.trim()||"名前なし";inp.value=hh[i].name;saveHist(hh);}};
+  inp.addEventListener("change",commit);inp.addEventListener("blur",commit);
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter")inp.blur();});});
+ document.querySelectorAll("[data-act]").forEach(el=>el.onclick=async()=>{
+  const i=+el.dataset.i;let hh=loadHist();const item=hh[i];if(!item)return;
+  if(el.dataset.act==="copy"){await copyText(item.url);setMsg("コピーした");}
+  else if(el.dataset.act==="open")window.open(item.url,"_blank");
+  else if(el.dataset.act==="del"){hh.splice(i,1);saveHist(hh);renderHist();}
+  else if(el.dataset.act==="show"){show(item.url,false);closeDrawer();}});}
+function openDrawer(){$("drawer").classList.add("on");$("overlay").classList.add("on");renderHist();}
+function closeDrawer(){$("drawer").classList.remove("on");$("overlay").classList.remove("on");}
+$("burger").onclick=openDrawer;$("close").onclick=closeDrawer;$("overlay").onclick=closeDrawer;
 async function fetchText(u,ms=18000){const c=new AbortController();setTimeout(()=>c.abort(),ms);
  const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.text();}
 async function fromPinId(id){const r=await fetch("https://widgets.pinterest.com/v3/pidgets/pins/info/?pin_ids="+id);
@@ -63,8 +122,7 @@ async function convert(){let url=$("url").value.trim();if(!url)return;
   throw new Error("PinterestのURLを貼って");}
  catch(e){setMsg(e.message||"失敗した");}}
 $("go").onclick=convert;$("url").addEventListener("keydown",e=>{if(e.key==="Enter")convert();});
-$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("link").value);setMsg("コピーした");}
- catch(e){$("link").select();document.execCommand("copy");setMsg("コピーした");}};
+$("copy").onclick=async()=>{await copyText($("link").value);setMsg("コピーした");};
 $("open").onclick=()=>window.open($("link").value,"_blank");
 document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{
  const u=base.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/"+b.dataset.size+"/");
