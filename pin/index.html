@@ -2,7 +2,8 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pinterest 直リンク</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0f0f0f;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+*{box-sizing:border-box}html,body{overscroll-behavior:none}body{margin:0;background:#0f0f0f;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:14px 16px;background:#0f0f0f;border-bottom:1px solid #222}
 #burger{width:42px;height:42px;padding:0;background:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 #burger span{display:block;width:26px;height:3px;background:#fff;border-radius:3px}
@@ -16,9 +17,9 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 .card{display:none;background:#1a1a1a;border:1px solid #2b2b2b;border-radius:20px;padding:16px}
 .card img{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000}
 .link{width:100%;margin:14px 0 10px;font-size:14px}.btns{display:flex;flex-wrap:wrap;gap:8px}
-#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s;overscroll-behavior:contain;touch-action:none}
 #overlay.on{opacity:1;pointer-events:auto}
-#drawer{position:fixed;top:0;left:0;bottom:0;width:min(88vw,430px);z-index:40;background:#161616;border-right:1px solid #2a2a2a;transform:translateX(-105%);transition:transform .25s;overflow-y:auto;padding:18px 16px 30px}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(88vw,430px);z-index:40;background:#161616;border-right:1px solid #2a2a2a;transform:translateX(-105%);transition:transform .25s;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:18px 16px 30px}
 #drawer.on{transform:none}
 .dhead{display:flex;align-items:flex-start;justify-content:space-between}
 .dhead h2{margin:0;font-size:30px}.dsub{color:#999;margin:4px 0 18px}
@@ -37,7 +38,7 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 </style></head><body>
 <header><button id="burger" aria-label="履歴を開く"><span></span><span></span><span></span></button><div class="name">Pinterest 直リンク</div></header>
 <main>
-<div class="sub">Pinterest・写真・動画・TikTok対応。動画はGIFにもできる <span style="color:#666">v14</span></div>
+<div class="sub">Pinterest・写真・動画・TikTok対応。動画はGIFにもできる <span style="color:#666">v15</span></div>
 <div class="row"><button id="upload" aria-label="写真・動画をアップロード" title="写真・動画をアップロード"><svg viewBox="0 0 24 24"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/><path d="M5 21h14"/></svg></button><input id="url" placeholder="Pinterest / TikTok / 画像・動画URL" inputmode="url"><button id="go">変換</button></div>
 <input id="file" type="file" accept="image/*,video/*" hidden>
 <div class="msg" id="msg"></div>
@@ -199,8 +200,16 @@ async function renderHist(){idbItems=await idbAll();const h=loadHist();
   else if(el.dataset.fact==="open")window.open(URL.createObjectURL(it.blob),"_blank");
   else if(el.dataset.fact==="del"){if(!confirm("本当に捨てますか？"))return;await idbDel(it.id);renderHist();}
   else if(el.dataset.fact==="show"){closeDrawer();openUploaded(file,false);}});}
-function openDrawer(){$("drawer").classList.add("on");$("overlay").classList.add("on");renderHist();}
-function closeDrawer(){$("drawer").classList.remove("on");$("overlay").classList.remove("on");}
+let savedScrollY=0;
+function openDrawer(){if(document.body.classList.contains("locked"))return;
+ savedScrollY=window.scrollY||0;document.body.style.top=(-savedScrollY)+"px";
+ document.body.classList.add("locked");
+ $("drawer").classList.add("on");$("overlay").classList.add("on");renderHist();}
+function closeDrawer(){if(!$("drawer").classList.contains("on"))return;
+ $("drawer").classList.remove("on");$("overlay").classList.remove("on");
+ document.body.classList.remove("locked");document.body.style.top="";
+ window.scrollTo(0,savedScrollY);}
+$("overlay").addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
 $("burger").onclick=openDrawer;$("close").onclick=closeDrawer;$("overlay").onclick=closeDrawer;
 async function fetchText(u,ms=18000){const c=new AbortController();setTimeout(()=>c.abort(),ms);
  const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.text();}
