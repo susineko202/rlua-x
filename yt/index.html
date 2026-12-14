@@ -3,211 +3,540 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YT Viewer</title>
+<title>YouTube</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'%3E%3Crect width='28' height='20' rx='5' fill='%23f03'/%3E%3Cpath d='M11 5l8 5-8 5z' fill='white'/%3E%3C/svg%3E">
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;background:#0f0f0f;color:#eee;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-  header{padding:16px;max-width:1000px;margin:0 auto}
-  h1{font-size:22px;margin:0 0 4px}
-  p.sub{margin:0 0 14px;color:#aaa;font-size:13px}
-  .row{display:flex;gap:8px}
-  input{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #333;background:#1a1a1a;color:#eee;font-size:16px}
-  button{padding:12px 18px;border:0;border-radius:10px;background:#fff;color:#000;font-weight:700;font-size:15px;cursor:pointer}
-  button:active{opacity:.8}
-  main{max-width:1000px;margin:0 auto;padding:0 16px 32px}
-  .player{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;display:none}
-  .player iframe{width:100%;height:100%;border:0;display:block}
-  .servers{display:none;flex-wrap:wrap;gap:8px;margin:14px 0 0}
-  .servers span{color:#aaa;font-size:13px;align-self:center}
-  .servers button{background:#222;color:#eee;border:1px solid #333;padding:8px 12px;font-size:13px;font-weight:600}
-  .servers button.on{background:#fff;color:#000}
-  .msg{color:#f88;font-size:14px;margin-top:10px;min-height:1em}
-  .hist{margin-top:22px}
-  .hist h2{font-size:14px;color:#aaa;margin:0 0 8px}
-  .hist a{display:block;color:#9cf;text-decoration:none;padding:7px 0;border-bottom:1px solid #222;font-size:14px;word-break:break-all}
-  .chan{margin-top:22px;display:none}
-  .chan h2{font-size:18px;margin:0 0 4px}
-  .chan .csub{color:#aaa;font-size:13px;margin-bottom:12px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
-  .card{cursor:pointer}
-  .card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;background:#222}
-  .card .t{font-size:14px;line-height:1.35;margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .card .m{color:#aaa;font-size:12px;margin-top:3px}
+*{box-sizing:border-box}
+:root{--bg:#0f0f0f;--panel:#212121;--panel2:#272727;--text:#f1f1f1;--sub:#aaa;--line:#303030}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+/* top bar */
+.top{position:fixed;inset:0 0 auto 0;height:56px;background:var(--bg);display:flex;align-items:center;gap:16px;padding:0 16px;z-index:50}
+.logo{display:flex;align-items:center;gap:5px;font-size:19px;font-weight:700;letter-spacing:-.5px;white-space:nowrap;cursor:pointer}
+.logo .play{width:30px;height:21px;background:#f03;border-radius:6px;display:grid;place-items:center}
+.logo .play::after{content:"";border-left:9px solid #fff;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent;margin-left:2px}
+.logo sup{font-size:10px;color:var(--sub);font-weight:400;margin-left:2px}
+.searchwrap{flex:1;display:flex;justify-content:center;min-width:0}
+.searchbox{position:relative;display:flex;width:min(640px,100%)}
+.searchbox input{flex:1;min-width:0;height:40px;padding:0 16px;border:1px solid var(--line);border-right:0;border-radius:20px 0 0 20px;background:#121212;color:var(--text);font-size:16px;outline:none}
+.searchbox input:focus{border-color:#1c62b9}
+.searchbtn{width:64px;height:40px;border:1px solid var(--line);border-radius:0 20px 20px 0;background:var(--panel);color:var(--text);font-size:17px}
+.suggest{position:absolute;top:44px;left:0;right:64px;background:var(--panel);border-radius:12px;padding:8px 0;display:none;box-shadow:0 4px 24px rgba(0,0,0,.6);overflow:hidden}
+.suggest div{padding:8px 16px;font-size:15px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggest div:hover{background:#3d3d3d}
+/* layout */
+.layout{display:flex;padding-top:56px}
+.side{position:fixed;top:56px;bottom:0;left:0;width:216px;padding:12px;overflow-y:auto;background:var(--bg)}
+.side a{display:flex;align-items:center;gap:20px;padding:0 12px;height:40px;border-radius:10px;font-size:14px}
+.side a:hover,.side a.on{background:var(--panel2)}
+.side a .ic{font-size:18px;width:24px;text-align:center}
+.side hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.side h3{font-size:15px;margin:4px 12px 8px;font-weight:500}
+.side .subitem img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#333}
+.side .empty{color:var(--sub);font-size:13px;padding:0 12px;line-height:1.5}
+main{flex:1;min-width:0;margin-left:216px;padding:16px 24px 60px}
+.chips{display:flex;gap:10px;overflow-x:auto;padding:2px 0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;background:var(--panel2);color:var(--text);padding:7px 12px;border-radius:8px;font-size:14px;font-weight:500}
+.chip.on{background:#fff;color:#000}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:36px 16px}
+.card{cursor:pointer;min-width:0}
+.thumb{position:relative}
+.thumb img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block;background:#222}
+.dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;font-weight:500;padding:2px 5px;border-radius:5px}
+.livebadge{position:absolute;left:6px;bottom:6px;background:#c00;color:#fff;font-size:12px;font-weight:700;padding:2px 6px;border-radius:5px}
+.crow{display:flex;gap:12px;margin-top:12px}
+.crow .av{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#333;flex:none;cursor:pointer}
+.ctitle{font-size:16px;font-weight:500;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cmeta{color:var(--sub);font-size:14px;line-height:1.45;margin-top:3px}
+.cmeta .channame:hover{color:#fff}
+.skel .thumb{aspect-ratio:16/9;border-radius:12px;background:#222;animation:pulse 1.2s infinite alternate}
+.skel .bar{height:14px;border-radius:6px;background:#222;margin-top:12px;animation:pulse 1.2s infinite alternate}
+@keyframes pulse{from{opacity:.5}to{opacity:1}}
+.msg{color:var(--sub);font-size:15px;padding:40px 0;text-align:center;line-height:1.7}
+.msg button{margin-top:12px;border:0;background:#fff;color:#000;font-weight:600;padding:9px 18px;border-radius:18px;font-size:14px}
+h2.page{font-size:20px;margin:4px 0 20px}
+/* watch */
+.watch{display:flex;gap:24px;align-items:flex-start}
+.wmain{flex:1;min-width:0}
+.player{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.player iframe{width:100%;height:100%;border:0;display:block}
+.wtitle{font-size:20px;font-weight:700;line-height:1.35;margin:14px 0 10px}
+.wrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wrow .av{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#333;cursor:pointer}
+.wchan{margin-right:auto;min-width:0}
+.wchan .n{font-size:16px;font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wchan .s{color:var(--sub);font-size:12px}
+.subbtn{border:0;background:#fff;color:#000;font-weight:600;font-size:14px;padding:9px 16px;border-radius:18px}
+.subbtn.on{background:var(--panel2);color:var(--text)}
+.pill{background:var(--panel2);border-radius:18px;padding:9px 14px;font-size:14px;font-weight:500}
+.desc{background:var(--panel2);border-radius:12px;padding:12px;margin-top:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:96px;overflow:hidden;cursor:pointer}
+.desc.open{max-height:none}
+.servers{display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--sub);font-size:13px;flex-wrap:wrap}
+.servers button{border:0;background:var(--panel2);color:var(--text);padding:7px 12px;border-radius:16px;font-size:13px}
+.servers button.on{background:#fff;color:#000}
+.wside{width:402px;flex:none}
+.rcard{display:flex;gap:8px;cursor:pointer;margin-bottom:10px}
+.rcard .thumb{width:168px;flex:none}
+.rcard .thumb img{border-radius:8px}
+.rcard .rt{font-size:14px;font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rcard .rm{color:var(--sub);font-size:12px;line-height:1.45;margin-top:3px}
+/* search results */
+.slist{max-width:1100px}
+.scard{display:flex;gap:16px;cursor:pointer;margin-bottom:18px}
+.scard .thumb{width:min(500px,46%);flex:none}
+.scard .st{font-size:18px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.scard .sm{color:var(--sub);font-size:12px;margin-top:5px;line-height:1.5}
+.scard .schan{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--sub);font-size:13px}
+.scard .schan img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#333}
+.chancard{display:flex;align-items:center;gap:24px;cursor:pointer;margin-bottom:22px}
+.chancard img.big{width:136px;height:136px;border-radius:50%;object-fit:cover;background:#333;margin:0 90px}
+.chancard .n{font-size:18px;font-weight:500}
+.chancard .m{color:var(--sub);font-size:13px;margin-top:4px;line-height:1.5}
+/* channel */
+.banner{width:100%;aspect-ratio:6.2/1;object-fit:cover;border-radius:12px;background:#222;display:block}
+.chead{display:flex;gap:20px;margin:20px 0 8px;align-items:center}
+.chead img.av{width:140px;height:140px;border-radius:50%;object-fit:cover;background:#333;flex:none}
+.chead h1{font-size:32px;margin:0 0 6px}
+.chead .m{color:var(--sub);font-size:14px;line-height:1.55}
+.chead .subbtn{margin-top:12px}
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin:16px 0 22px}
+.tabs span{padding:10px 2px;font-size:15px;font-weight:500;border-bottom:2px solid #fff}
+@media(max-width:1100px){.watch{flex-direction:column}.wside{width:100%}}
+@media(max-width:860px){
+  .side{display:none}main{margin-left:0;padding:12px 12px 70px}
+  .grid{grid-template-columns:1fr;gap:28px}
+  .logo span{display:none}.logo sup{display:none}
+  .chancard img.big{width:90px;height:90px;margin:0 10px}
+  .chead img.av{width:88px;height:88px}.chead h1{font-size:24px}
+  .scard .st{font-size:15px}
+  .bottomnav{display:flex!important}
+}
+.bottomnav{display:none;position:fixed;left:0;right:0;bottom:0;height:56px;background:var(--bg);border-top:1px solid var(--line);z-index:50}
+.bottomnav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px}
+.bottomnav a .ic{font-size:19px}
 </style>
 </head>
 <body>
-<header>
-  <h1>YT Viewer</h1>
-  <p class="sub">YouTubeリンク／チャンネルリンク（@名前）を貼って再生</p>
-  <div class="row">
-    <input id="url" type="text" placeholder="https://youtu.be/... または @チャンネル名" autocomplete="off">
-    <button id="play">再生</button>
+<header class="top">
+  <div class="logo" id="logo"><div class="play"></div><span>YouTube</span><sup>JP</sup></div>
+  <div class="searchwrap">
+    <div class="searchbox">
+      <input id="q" type="text" placeholder="検索" autocomplete="off">
+      <button class="searchbtn" id="searchbtn" title="検索">⌕</button>
+      <div class="suggest" id="suggest"></div>
+    </div>
   </div>
-  <div class="msg" id="msg"></div>
 </header>
-<main>
-  <div class="player" id="player"></div>
-  <div class="servers" id="servers"><span>再生できない時はサーバー変更:</span></div>
-  <div class="chan" id="chan"></div>
-  <div class="hist" id="hist"></div>
-</main>
+<div class="layout">
+  <nav class="side" id="side"></nav>
+  <main id="main"></main>
+</div>
+<nav class="bottomnav" id="bottomnav"></nav>
 <script>
-var SERVERS = [
-  {name:"サーバー1", host:"yt.chocolatemoo53.com"},
-  {name:"サーバー2", host:"invidious.tiekoetter.com"},
-  {name:"サーバー3", host:"inv.nadeko.net"},
-  {name:"サーバー4", host:"invidious.nerdvpn.de"}
-];
-var curId = null, curServer = 0;
-try { curServer = Math.min(parseInt(localStorage.getItem("ytv_server")||"0",10)||0, SERVERS.length-1); } catch(e){}
+var API="https://yt.chocolatemoo53.com";
+var SERVERS=["yt.chocolatemoo53.com","invidious.tiekoetter.com","inv.nadeko.net","invidious.nerdvpn.de"];
+var curServer=0;
+try{curServer=Math.min(parseInt(localStorage.getItem("ytv_server")||"0",10)||0,SERVERS.length-1);}catch(e){}
+var main=document.getElementById("main");
 
-function extractId(s){
-  s = (s||"").trim();
-  if(!s) return null;
-  if(/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
-  var m = s.match(/(?:youtube\.com|youtube-nocookie\.com|youtu\.be|invidious\.[^\/]+|inv\.[^\/]+|yt\.[^\/]+)\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/|v\/)?([A-Za-z0-9_-]{11})/);
-  if(m) return m[1];
-  m = s.match(/[?&]v=([A-Za-z0-9_-]{11})/);
-  return m ? m[1] : null;
-}
-
-function renderServers(){
-  var box = document.getElementById("servers");
-  box.style.display = curId ? "flex" : "none";
-  var btns = box.querySelectorAll("button");
-  for(var i=0;i<btns.length;i++) btns[i].remove();
-  SERVERS.forEach(function(sv,i){
-    var b = document.createElement("button");
-    b.textContent = sv.name;
-    if(i===curServer) b.className = "on";
-    b.onclick = function(){ curServer = i; try{localStorage.setItem("ytv_server",String(i));}catch(e){} load(); };
-    box.appendChild(b);
-  });
-}
-
-function load(){
-  if(!curId) return;
-  var p = document.getElementById("player");
-  p.style.display = "block";
-  p.innerHTML = "";
-  var f = document.createElement("iframe");
-  f.src = "https://" + SERVERS[curServer].host + "/embed/" + curId + "?autoplay=1";
-  f.allow = "autoplay; fullscreen; picture-in-picture";
-  f.allowFullscreen = true;
-  p.appendChild(f);
-  renderServers();
-}
-
-function saveHist(id){
-  try{
-    var h = JSON.parse(localStorage.getItem("ytv_hist")||"[]");
-    h = h.filter(function(x){return x!==id;});
-    h.unshift(id); h = h.slice(0,20);
-    localStorage.setItem("ytv_hist", JSON.stringify(h));
-  }catch(e){}
-  renderHist();
-}
-function renderHist(){
-  var box = document.getElementById("hist");
-  var h = [];
-  try{ h = JSON.parse(localStorage.getItem("ytv_hist")||"[]"); }catch(e){}
-  box.innerHTML = h.length ? "<h2>履歴</h2>" : "";
-  h.forEach(function(id){
-    var a = document.createElement("a");
-    a.href = "?v=" + id;
-    a.textContent = "https://youtu.be/" + id;
-    box.appendChild(a);
-  });
-}
-
-
-function parseChannel(s){
-  s=(s||"").trim(); if(!s) return null;
-  var m=s.match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]{22})/); if(m) return {id:m[1]};
-  m=s.match(/^(UC[A-Za-z0-9_-]{22})$/); if(m) return {id:m[1]};
-  m=s.match(/youtube\.com\/(@[A-Za-z0-9._-]+)/); if(m) return {url:"https://www.youtube.com/"+m[1]};
-  m=s.match(/^(@[A-Za-z0-9._-]+)$/); if(m) return {url:"https://www.youtube.com/"+m[1]};
-  m=s.match(/youtube\.com\/((?:c|user)\/[^\/\?#]+)/); if(m) return {url:"https://www.youtube.com/"+m[1]};
-  return null;
-}
-function fmtViews(n){ if(n==null) return ""; if(n>=1e8) return (n/1e8).toFixed(1)+"億回"; if(n>=1e4) return (n/1e4).toFixed(1)+"万回"; return n+"回"; }
-async function apiJson(path){
-  var hosts=[SERVERS[curServer].host].concat(SERVERS.map(function(x){return x.host;}));
-  var lastErr=null;
-  for(var i=0;i<hosts.length;i++){
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
+async function api(path){
+  var last=null;
+  for(var i=0;i<2;i++){
     try{
-      var ctl=new AbortController(); var t=setTimeout(function(){ctl.abort();},30000);
-      var r=await fetch("https://"+hosts[i]+path,{signal:ctl.signal});
+      var ctl=new AbortController(),t=setTimeout(function(){ctl.abort();},45000);
+      var r=await fetch(API+path,{signal:ctl.signal});
       clearTimeout(t);
-      if(!r.ok) throw new Error(r.status);
+      if(!r.ok)throw new Error("HTTP "+r.status);
       return await r.json();
-    }catch(e){ lastErr=e; }
+    }catch(e){last=e;}
   }
-  throw lastErr||new Error("fail");
+  throw last||new Error("fail");
 }
-async function showChannel(ch){
-  var msg=document.getElementById("msg"), box=document.getElementById("chan");
-  msg.textContent="チャンネル読み込み中…"; box.style.display="none"; box.innerHTML="";
+function fmtViews(n){
+  if(n==null||n==="")return "";
+  n=+n; if(!n)return "";
+  if(n>=1e8)return (n/1e8).toFixed(1).replace(/\.0$/,"")+"億 回視聴";
+  if(n>=1e4)return (n/1e4).toFixed(1).replace(/\.0$/,"")+"万 回視聴";
+  return n.toLocaleString()+" 回視聴";
+}
+function fmtSubs(n){
+  if(n==null)return "";
+  n=+n;
+  if(n>=1e8)return "チャンネル登録者数 "+(n/1e8).toFixed(1).replace(/\.0$/,"")+"億人";
+  if(n>=1e4)return "チャンネル登録者数 "+(n/1e4).toFixed(1).replace(/\.0$/,"")+"万人";
+  return "チャンネル登録者数 "+n.toLocaleString()+"人";
+}
+function fmtDur(s){
+  if(!s)return "";
+  s=+s;var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0");
+}
+function thumb(v){
+  var ts=v.videoThumbnails||[];
+  for(var i=0;i<ts.length;i++)if(ts[i].quality==="medium")return ts[i].url;
+  return ts.length?ts[Math.min(3,ts.length-1)].url:(API+"/vi/"+v.videoId+"/mqdefault.jpg");
+}
+function avatar(v,size){
+  var ts=v.authorThumbnails||[];
+  if(!ts.length)return "";
+  var want=size||36,best=ts[0];
+  ts.forEach(function(t){if(Math.abs(t.width-want)<Math.abs(best.width-want))best=t;});
+  return best.url;
+}
+function isLive(v){return v.liveNow||v.lengthSeconds===0&&v.viewCount===0&&v.type==="video"&&v.publishedText==="";}
+
+/* ---------- sidebar / subs ---------- */
+function subs(){return store("ytv_subs")||[];}
+function isSub(id){return subs().some(function(s){return s.id===id;});}
+function toggleSub(id,name,av){
+  var s=subs();
+  if(isSub(id))s=s.filter(function(x){return x.id!==id;});
+  else s.unshift({id:id,name:name,av:av||""});
+  store("ytv_subs",s);renderSide();
+  return isSub(id);
+}
+function navItems(){
+  return [
+    {href:"#/",ic:"⌂",label:"ホーム",key:"home"},
+    {href:"# /trending".replace(" ",""),ic:"↗",label:"急上昇",key:"trending"},
+    {href:"#/popular",ic:"★",label:"人気",key:"popular"},
+    {href:"#/history",ic:"↺",label:"履歴",key:"history"}
+  ];
+}
+var curNav="home";
+function renderSide(){
+  var side=document.getElementById("side");
+  var h=navItems().map(function(n){
+    return '<a href="'+n.href+'" class="'+(curNav===n.key?"on":"")+'"><span class="ic">'+n.ic+'</span>'+n.label+"</a>";
+  }).join("");
+  h+="<hr><h3>登録チャンネル</h3>";
+  var s=subs();
+  if(!s.length)h+='<div class="empty">チャンネルを登録するとここに出る</div>';
+  else h+=s.map(function(c){
+    return '<a class="subitem" href="#/channel/'+esc(c.id)+'">'+(c.av?'<img src="'+esc(c.av)+'" alt="">':'<span class="ic">●</span>')+"<span>"+esc(c.name)+"</span></a>";
+  }).join("");
+  side.innerHTML=h;
+  document.getElementById("bottomnav").innerHTML=navItems().map(function(n){
+    return '<a href="'+n.href+'"><span class="ic">'+n.ic+"</span>"+n.label+"</a>";
+  }).join("");
+}
+
+/* ---------- cards ---------- */
+function cardHtml(v){
+  var av=avatar(v,36);
+  return '<div class="card" data-v="'+esc(v.videoId)+'">'
+    +'<div class="thumb"><img loading="lazy" src="'+esc(thumb(v))+'" alt="">'
+    +(v.liveNow?'<span class="livebadge">ライブ</span>':(v.lengthSeconds?'<span class="dur">'+fmtDur(v.lengthSeconds)+"</span>":""))
+    +'</div><div class="crow">'
+    +(av?'<img class="av" data-c="'+esc(v.authorId||"")+'" src="'+esc(av)+'" alt="">':"")
+    +'<div style="min-width:0"><div class="ctitle">'+esc(v.title)+"</div>"
+    +'<div class="cmeta"><span class="channame" data-c="'+esc(v.authorId||"")+'">'+esc(v.author||"")+"</span><br>"
+    +esc([fmtViews(v.viewCount),v.publishedText||""].filter(Boolean).join(" ・ "))+"</div></div></div></div>";
+}
+function bindCards(root){
+  root.querySelectorAll("[data-v]").forEach(function(el){
+    el.onclick=function(e){
+      var c=e.target.closest?e.target.closest("[data-c]"):null;
+      if(c&&c.getAttribute("data-c")){location.hash="#/channel/"+c.getAttribute("data-c");return;}
+      location.hash="#/watch?v="+el.getAttribute("data-v");
+    };
+  });
+}
+function skeleton(n){
+  var h='<div class="grid">';
+  for(var i=0;i<(n||12);i++)h+='<div class="skel"><div class="thumb"></div><div class="bar" style="width:90%"></div><div class="bar" style="width:55%"></div></div>';
+  return h+"</div>";
+}
+function errBox(retry){
+  main.innerHTML='<div class="msg">読み込めなかった。<br>少し待ってからもう一度試して。<br><button id="retry">再読み込み</button></div>';
+  document.getElementById("retry").onclick=retry;
+}
+function gridPage(videos,headHtml){
+  var vids=(videos||[]).filter(function(v){return v&&v.videoId&&(v.type==="video"||v.type==="shortVideo"||!v.type);});
+  if(!vids.length){main.innerHTML=(headHtml||"")+'<div class="msg">動画が見つからない。</div>';return;}
+  main.innerHTML=(headHtml||"")+'<div class="grid">'+vids.map(cardHtml).join("")+"</div>";
+  bindCards(main);
+}
+
+/* ---------- home ---------- */
+var CHIPS=[
+  {label:"すべて",kind:"home"},
+  {label:"急上昇",kind:"trending"},
+  {label:"音楽",q:"音楽"},
+  {label:"ゲーム",kind:"gaming"},
+  {label:"ロブロックス",q:"ロブロックス"},
+  {label:"アニメ",q:"アニメ"},
+  {label:"ニュース",q:"ニュース"},
+  {label:"スポーツ",q:"スポーツ"},
+  {label:"ライブ",q:"ライブ配信"},
+  {label:"人気",kind:"popular"}
+];
+function chipsHtml(active){
+  return '<div class="chips">'+CHIPS.map(function(c,i){
+    return '<button class="chip'+(i===active?" on":"")+'" data-chip="'+i+'">'+esc(c.label)+"</button>";
+  }).join("")+"</div>";
+}
+async function loadChip(i){
+  var c=CHIPS[i];
+  main.innerHTML=chipsHtml(i)+skeleton();
+  bindChips();
   try{
-    var id=ch.id;
-    if(!id){
-      var res=await apiJson("/api/v1/resolveurl?url="+encodeURIComponent(ch.url));
-      id=res.ucid||res.browseId;
-      if(!id) throw new Error("resolve");
-    }
-    history.replaceState(null,"","?c="+id);
-    var d=await apiJson("/api/v1/channels/"+id);
-    msg.textContent="";
-    var vids=d.latestVideos||[];
-    var html="<h2></h2><div class='csub'></div><div class='grid'></div>";
-    box.innerHTML=html; box.style.display="block";
-    box.querySelector("h2").textContent=d.author||"チャンネル";
-    box.querySelector(".csub").textContent=(d.subCountText?("登録者 "+d.subCountText+"　"):"")+vids.length+"本";
-    var grid=box.querySelector(".grid");
-    vids.forEach(function(v){
-      var card=document.createElement("div"); card.className="card";
-      var thumb=(v.videoThumbnails&&v.videoThumbnails.length)?v.videoThumbnails[Math.min(3,v.videoThumbnails.length-1)].url:("https://i.ytimg.com/vi/"+v.videoId+"/hqdefault.jpg");
-      var img=document.createElement("img"); img.loading="lazy"; img.src=thumb; img.alt="";
-      var t=document.createElement("div"); t.className="t"; t.textContent=v.title||"";
-      var m=document.createElement("div"); m.className="m";
-      m.textContent=[fmtViews(v.viewCount),v.publishedText||""].filter(Boolean).join(" ・ ");
-      card.appendChild(img); card.appendChild(t); card.appendChild(m);
-      card.onclick=function(){
-        curId=v.videoId; document.getElementById("url").value="https://youtu.be/"+v.videoId;
-        saveHist(v.videoId); load(); window.scrollTo({top:0,behavior:"smooth"});
-      };
-      grid.appendChild(card);
+    var vids;
+    if(c.kind==="home"){
+      var res=await Promise.allSettled([api("/api/v1/trending?region=JP"),api("/api/v1/popular")]);
+      var seen={},all=[];
+      res.forEach(function(r){if(r.status==="fulfilled")r.value.forEach(function(v){if(v.videoId&&!seen[v.videoId]){seen[v.videoId]=1;all.push(v);}});});
+      if(!all.length)throw new Error("empty");
+      vids=all;
+    }else if(c.kind==="trending")vids=await api("/api/v1/trending?region=JP");
+    else if(c.kind==="gaming")vids=await api("/api/v1/trending?region=JP&type=Gaming");
+    else if(c.kind==="popular")vids=await api("/api/v1/popular");
+    else vids=await api("/api/v1/search?q="+encodeURIComponent(c.q)+"&type=video&region=JP");
+    gridPage(vids,chipsHtml(i));bindChips();
+  }catch(e){errBox(function(){loadChip(i);});}
+}
+function bindChips(){
+  main.querySelectorAll("[data-chip]").forEach(function(b){
+    b.onclick=function(){loadChip(+b.getAttribute("data-chip"));};
+  });
+}
+async function listPage(title,path){
+  main.innerHTML='<h2 class="page">'+esc(title)+"</h2>"+skeleton();
+  try{gridPage(await api(path),'<h2 class="page">'+esc(title)+"</h2>");}
+  catch(e){errBox(function(){listPage(title,path);});}
+}
+function historyPage(){
+  var h=store("ytv_hist2")||[];
+  if(!h.length){main.innerHTML='<h2 class="page">履歴</h2><div class="msg">まだ履歴がない。<br>動画を見るとここに出る。</div>';return;}
+  gridPage(h,'<h2 class="page">履歴</h2>');
+}
+function saveHist(v){
+  var h=(store("ytv_hist2")||[]).filter(function(x){return x.videoId!==v.videoId;});
+  h.unshift({videoId:v.videoId,title:v.title,author:v.author,authorId:v.authorId,
+    authorThumbnails:v.authorThumbnails,videoThumbnails:v.videoThumbnails,
+    lengthSeconds:v.lengthSeconds,viewCount:v.viewCount,publishedText:v.publishedText,type:"video"});
+  store("ytv_hist2",h.slice(0,50));
+}
+
+/* ---------- search ---------- */
+async function searchPage(q){
+  document.getElementById("q").value=q;
+  main.innerHTML=skeleton(6);
+  try{
+    var res=await api("/api/v1/search?q="+encodeURIComponent(q)+"&region=JP");
+    var items=(res||[]).filter(function(x){return x.type==="video"||x.type==="channel";});
+    if(!items.length){main.innerHTML='<div class="msg">「'+esc(q)+'」の結果が見つからない。</div>';return;}
+    main.innerHTML='<div class="slist">'+items.map(function(x){
+      if(x.type==="channel"){
+        var av=avatar(x,136);
+        return '<div class="chancard" data-chan="'+esc(x.authorId)+'">'
+          +(av?'<img class="big" src="'+esc(av)+'" alt="">':"")
+          +'<div><div class="n">'+esc(x.author)+'</div><div class="m">'
+          +esc([x.authorHandle||"",fmtSubs(x.subCount)].filter(Boolean).join(" ・ "))
+          +(x.description?'<br>'+esc(String(x.description).slice(0,120)):"")
+          +"</div></div></div>";
+      }
+      var a=avatar(x,24);
+      return '<div class="scard" data-v="'+esc(x.videoId)+'">'
+        +'<div class="thumb"><img loading="lazy" src="'+esc(thumb(x))+'" alt="">'
+        +(x.liveNow?'<span class="livebadge">ライブ</span>':(x.lengthSeconds?'<span class="dur">'+fmtDur(x.lengthSeconds)+"</span>":""))
+        +'</div><div style="min-width:0"><div class="st">'+esc(x.title)+"</div>"
+        +'<div class="sm">'+esc([fmtViews(x.viewCount),x.publishedText||""].filter(Boolean).join(" ・ "))+"</div>"
+        +'<div class="schan">'+(a?'<img src="'+esc(a)+'" alt="">':"")+"<span>"+esc(x.author||"")+"</span></div>"
+        +(x.description?'<div class="sm">'+esc(String(x.description).slice(0,140))+"</div>":"")
+        +"</div></div>";
+    }).join("")+"</div>";
+    main.querySelectorAll("[data-v]").forEach(function(el){
+      el.onclick=function(){location.hash="#/watch?v="+el.getAttribute("data-v");};
     });
-    if(!vids.length) msg.textContent="動画が見つからない。";
-  }catch(e){ msg.textContent="チャンネルが読めない。リンクを確認して。"; }
+    main.querySelectorAll("[data-chan]").forEach(function(el){
+      el.onclick=function(){location.hash="#/channel/"+el.getAttribute("data-chan");};
+    });
+  }catch(e){errBox(function(){searchPage(q);});}
 }
 
-function playFromInput(){
-  var val=document.getElementById("url").value;
-  var ch=parseChannel(val);
-  if(ch){ showChannel(ch); return; }
-  var id = extractId(val);
-  var msg = document.getElementById("msg");
-  if(!id){ msg.textContent = "リンクが読めない。YouTube／チャンネルのリンクを貼って。"; return; }
-  msg.textContent = "";
-  curId = id;
-  history.replaceState(null,"","?v="+id);
-  saveHist(id);
-  load();
+/* ---------- watch ---------- */
+async function watchPage(id){
+  main.innerHTML='<div class="watch"><div class="wmain"><div class="player" id="player"></div>'
+    +'<div class="wtitle">読み込み中…</div></div><div class="wside"></div></div>';
+  loadPlayer(id);
+  var d=null;
+  try{d=await api("/api/v1/videos/"+id);}catch(e){}
+  var rec=(d&&d.recommendedVideos)||[];
+  var av=d?avatar(d,40):"";
+  var subbed=d&&d.authorId?isSub(d.authorId):false;
+  main.innerHTML='<div class="watch"><div class="wmain">'
+    +'<div class="player" id="player"></div>'
+    +'<div class="wtitle">'+esc(d?d.title:"動画")+"</div>"
+    +'<div class="wrow">'
+    +(av?'<img class="av" id="wav" src="'+esc(av)+'" alt="">':"")
+    +'<div class="wchan"><div class="n" id="wname">'+esc(d?d.author:"")+'</div>'
+    +'<div class="s">'+esc(d?fmtSubs(d.subCount):"")+"</div></div>"
+    +(d&&d.authorId?'<button class="subbtn'+(subbed?" on":"")+'" id="subbtn">'+(subbed?"登録済み":"チャンネル登録")+"</button>":"")
+    +(d&&d.likeCount!=null?'<span class="pill">👍 '+esc(fmtViews(d.likeCount).replace(" 回視聴",""))+"</span>":"")
+    +"</div>"
+    +'<div class="desc" id="desc">'+esc([d?fmtViews(d.viewCount):"",d?d.publishedText||"":""].filter(Boolean).join(" ・ ")
+      +(d&&d.description?"\n\n"+d.description:""))+"</div>"
+    +'<div class="servers"><span>再生できない時はサーバー変更:</span>'
+    +SERVERS.map(function(s,i){return '<button data-sv="'+i+'" class="'+(i===curServer?"on":"")+'">サーバー'+(i+1)+"</button>";}).join("")
+    +"</div></div>"
+    +'<div class="wside">'+rec.map(function(v){
+        return '<div class="rcard" data-v="'+esc(v.videoId)+'"><div class="thumb"><img loading="lazy" src="'+esc(thumb(v))+'" alt="">'
+          +(v.lengthSeconds?'<span class="dur">'+fmtDur(v.lengthSeconds)+"</span>":"")
+          +'</div><div style="min-width:0"><div class="rt">'+esc(v.title)+"</div>"
+          +'<div class="rm">'+esc(v.author||"")+"<br>"+esc([fmtViews(v.viewCount),v.publishedText||""].filter(Boolean).join(" ・ "))+"</div></div></div>";
+      }).join("")+"</div></div>";
+  loadPlayer(id);
+  if(d)saveHist(d);
+  main.querySelectorAll("[data-v]").forEach(function(el){
+    el.onclick=function(){location.hash="#/watch?v="+el.getAttribute("data-v");};
+  });
+  main.querySelectorAll("[data-sv]").forEach(function(b){
+    b.onclick=function(){
+      curServer=+b.getAttribute("data-sv");
+      try{localStorage.setItem("ytv_server",String(curServer));}catch(e){}
+      main.querySelectorAll("[data-sv]").forEach(function(x){x.classList.toggle("on",x===b);});
+      loadPlayer(id);
+    };
+  });
+  var desc=document.getElementById("desc");
+  if(desc)desc.onclick=function(){desc.classList.toggle("open");};
+  function goChan(){if(d&&d.authorId)location.hash="#/channel/"+d.authorId;}
+  var wn=document.getElementById("wname");if(wn)wn.onclick=goChan;
+  var wa=document.getElementById("wav");if(wa)wa.onclick=goChan;
+  var sb=document.getElementById("subbtn");
+  if(sb)sb.onclick=function(){
+    var on=toggleSub(d.authorId,d.author,avatar(d,36));
+    sb.textContent=on?"登録済み":"チャンネル登録";
+    sb.classList.toggle("on",on);
+  };
+  window.scrollTo(0,0);
+}
+function loadPlayer(id){
+  var p=document.getElementById("player");
+  if(!p)return;
+  p.innerHTML="";
+  var f=document.createElement("iframe");
+  f.src="https://"+SERVERS[curServer]+"/embed/"+id+"?autoplay=1";
+  f.allow="autoplay; fullscreen; picture-in-picture";
+  f.allowFullscreen=true;
+  p.appendChild(f);
 }
 
-document.getElementById("play").onclick = playFromInput;
-document.getElementById("url").addEventListener("keydown", function(e){ if(e.key==="Enter") playFromInput(); });
-document.getElementById("url").addEventListener("paste", function(){ setTimeout(playFromInput, 50); });
-
-renderHist();
-var qc = new URLSearchParams(location.search).get("c");
-if(qc){ var chc=parseChannel(qc); if(chc) showChannel(chc); }
-var q = new URLSearchParams(location.search).get("v");
-if(q){
-  var id0 = extractId(q);
-  if(id0){ curId = id0; document.getElementById("url").value = "https://youtu.be/"+id0; load(); }
+/* ---------- channel ---------- */
+async function channelPage(id){
+  main.innerHTML=skeleton();
+  try{
+    var d=await api("/api/v1/channels/"+id);
+    var banner=(d.authorBanners&&d.authorBanners.length)?d.authorBanners[d.authorBanners.length-1].url:"";
+    var av=avatar(d,140);
+    var subbed=isSub(id);
+    var head=(banner?'<img class="banner" src="'+esc(banner)+'" alt="">':"")
+      +'<div class="chead">'+(av?'<img class="av" src="'+esc(av)+'" alt="">':"")
+      +"<div><h1>"+esc(d.author||"チャンネル")+"</h1>"
+      +'<div class="m">'+esc([d.authorHandle||"",fmtSubs(d.subCount)].filter(Boolean).join(" ・ "))
+      +(d.description?'<br>'+esc(String(d.description).slice(0,160)):"")+"</div>"
+      +'<button class="subbtn'+(subbed?" on":"")+'" id="subbtn">'+(subbed?"登録済み":"チャンネル登録")+"</button>"
+      +"</div></div>"
+      +'<div class="tabs"><span>動画</span></div>';
+    gridPage(d.latestVideos||[],head);
+    var sb=document.getElementById("subbtn");
+    if(sb)sb.onclick=function(){
+      var on=toggleSub(id,d.author,avatar(d,36));
+      sb.textContent=on?"登録済み":"チャンネル登録";
+      sb.classList.toggle("on",on);
+    };
+    window.scrollTo(0,0);
+  }catch(e){errBox(function(){channelPage(id);});}
 }
+async function resolveChannel(url){
+  main.innerHTML='<div class="msg">チャンネル読み込み中…</div>';
+  try{
+    var r=await api("/api/v1/resolveurl?url="+encodeURIComponent(url));
+    var id=r.ucid||r.browseId;
+    if(!id)throw new Error("resolve");
+    location.hash="#/channel/"+id;
+  }catch(e){main.innerHTML='<div class="msg">チャンネルが見つからない。</div>';}
+}
+
+/* ---------- search box ---------- */
+var qInput=document.getElementById("q"),sug=document.getElementById("suggest"),sugTimer=null;
+function extractId(s){
+  s=(s||"").trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;
+  var m=s.match(/(?:youtube\.com|youtu\.be)\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/|v\/)?([A-Za-z0-9_-]{11})/);
+  if(m)return m[1];
+  m=s.match(/[?&]v=([A-Za-z0-9_-]{11})/);
+  return m?m[1]:null;
+}
+function doSearch(){
+  var v=qInput.value.trim();
+  sug.style.display="none";
+  if(!v)return;
+  var m=v.match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]{22})/);
+  if(m){location.hash="#/channel/"+m[1];return;}
+  m=v.match(/youtube\.com\/(@[A-Za-z0-9._-]+|(?:c|user)\/[^\/\?#]+)/);
+  if(m){resolveChannel("https://www.youtube.com/"+m[1]);return;}
+  if(/^@[A-Za-z0-9._-]+$/.test(v)){resolveChannel("https://www.youtube.com/"+v);return;}
+  var id=extractId(v);
+  if(id&&(v.indexOf("youtu")>=0||/^[A-Za-z0-9_-]{11}$/.test(v))){location.hash="#/watch?v="+id;return;}
+  location.hash="#/results?search_query="+encodeURIComponent(v);
+}
+document.getElementById("searchbtn").onclick=doSearch;
+qInput.addEventListener("keydown",function(e){if(e.key==="Enter")doSearch();});
+qInput.addEventListener("input",function(){
+  clearTimeout(sugTimer);
+  var v=qInput.value.trim();
+  if(v.length<1){sug.style.display="none";return;}
+  sugTimer=setTimeout(async function(){
+    try{
+      var r=await api("/api/v1/search/suggestions?q="+encodeURIComponent(v));
+      var list=(r&&r.suggestions)||[];
+      if(!list.length){sug.style.display="none";return;}
+      sug.innerHTML=list.slice(0,8).map(function(s){return "<div>"+esc(s)+"</div>";}).join("");
+      sug.style.display="block";
+      sug.querySelectorAll("div").forEach(function(el){
+        el.onclick=function(){qInput.value=el.textContent;doSearch();};
+      });
+    }catch(e){sug.style.display="none";}
+  },250);
+});
+document.addEventListener("click",function(e){
+  if(!e.target.closest||!e.target.closest(".searchbox"))sug.style.display="none";
+});
+document.getElementById("logo").onclick=function(){location.hash="#/";};
+
+/* ---------- router ---------- */
+function route(){
+  var h=location.hash||"#/";
+  var path=h.replace(/^#/,"");
+  var parts=path.split("?");
+  var page=parts[0]||"/";
+  var params=new URLSearchParams(parts[1]||"");
+  curNav="home";
+  if(page==="/"||page===""){renderSide();loadChip(0);}
+  else if(page==="/trending"){curNav="trending";renderSide();listPage("急上昇","/api/v1/trending?region=JP");}
+  else if(page==="/popular"){curNav="popular";renderSide();listPage("人気","/api/v1/popular");}
+  else if(page==="/history"){curNav="history";renderSide();historyPage();}
+  else if(page==="/watch"){renderSide();watchPage(params.get("v")||"");}
+  else if(page==="/results"){renderSide();searchPage(params.get("search_query")||"");}
+  else if(page.indexOf("/channel/")===0){renderSide();channelPage(page.split("/")[2]);}
+  else{renderSide();loadChip(0);}
+}
+window.addEventListener("hashchange",route);
+
+/* legacy ?v= / ?c= */
+(function(){
+  var qs=new URLSearchParams(location.search);
+  if(qs.get("v"))history.replaceState(null,"",location.pathname+"#/watch?v="+qs.get("v"));
+  else if(qs.get("c"))history.replaceState(null,"",location.pathname+"#/channel/"+qs.get("c"));
+  renderSide();
+  route();
+})();
 </script>
 </body>
 </html>
