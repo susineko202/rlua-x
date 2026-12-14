@@ -123,7 +123,7 @@ function show(imgUrl,add=true,title=""){base=imgUrl.replace(/i\.pinimg\.com\/[^/
   const keep=old&&old.name&&old.name!=="名前なし"&&!/^画像\d+$/.test(old.name);
   h=h.filter(x=>x.url!==base);h.unshift({url:base,name:keep?old.name:autoName(title,h)});saveHist(h);renderHist();}}
 async function namedLink(name,target){name=(name||"").trim();if(!name)return target;
- try{const r=await fetch("https://image.loxd.workers.dev/api/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,url:target})});
+ try{const r=await fetch("https://image-win.loxd.workers.dev/api/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,url:target})});
  const j=await r.json();if(j.ok)return j.url;setMsg(j.error||"名前付きリンク作れなかった");return "";}catch(e){setMsg("名前付きリンク作れなかった");return "";}}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}
  catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
