@@ -37,7 +37,7 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 </style></head><body>
 <header><button id="burger" aria-label="履歴を開く"><span></span><span></span><span></span></button><div class="name">Pinterest 直リンク</div></header>
 <main>
-<div class="sub">Pinterest・写真・動画・TikTok対応。動画はGIFにもできる <span style="color:#666">v13</span></div>
+<div class="sub">Pinterest・写真・動画・TikTok対応。動画はGIFにもできる <span style="color:#666">v14</span></div>
 <div class="row"><button id="upload" aria-label="写真・動画をアップロード" title="写真・動画をアップロード"><svg viewBox="0 0 24 24"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/><path d="M5 21h14"/></svg></button><input id="url" placeholder="Pinterest / TikTok / 画像・動画URL" inputmode="url"><button id="go">変換</button></div>
 <input id="file" type="file" accept="image/*,video/*" hidden>
 <div class="msg" id="msg"></div>
@@ -106,9 +106,17 @@ async function idbDel(id){const db=await idb();db.transaction("files","readwrite
 let idbItems=[];
 
 function loadHist(){try{let h=JSON.parse(localStorage.getItem("pinHist")||"[]");
- h=h.filter(x=>{const u=typeof x==="string"?x:(x&&x.url)||"";return !/tiktokcdn/.test(u);});
  let n=0;return h.map(x=>{const o=typeof x==="string"?{url:x,name:""}:x;
-  if(o&&(!o.name||o.name==="名前なし"))o.name="画像"+(++n);return o;}).filter(x=>x&&x.url);}catch(e){return[];}}
+  if(!o||!o.url)return null;
+  if(!o.type)o.type=/tiktok\.com/.test(o.url)?"tiktok":/\.(mp4|webm|mov)(\?|$)/i.test(o.url)?"video":"image";
+  if(!o.thumb&&o.type==="image")o.thumb=o.url;
+  if(!o.name||o.name==="名前なし")o.name=(o.type==="tiktok"?"TikTok":o.type==="video"?"動画":"画像")+(++n);
+  return o;}).filter(Boolean);}catch(e){return[];}}
+function addHist(entry){let h=loadHist();const old=h.find(x=>x.url===entry.url);
+ const keep=old&&old.name&&!/^(画像|動画|TikTok)\d+$/.test(old.name);
+ h=h.filter(x=>x.url!==entry.url);
+ h.unshift(Object.assign({},old||{},entry,{name:keep?old.name:(entry.name||autoName("",h))}));
+ saveHist(h);renderHist();}
 function saveHist(h){localStorage.setItem("pinHist",JSON.stringify(h.slice(0,30)));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function cleanTitle(t){if(!t)return"";const ta=document.createElement("textarea");ta.innerHTML=String(t);
@@ -138,11 +146,9 @@ async function prepareSave(url){if(saveFor===url&&savePromise)return savePromise
     saveFile=new File([b],"image."+e,{type});return saveFile;}catch(e){}}
   return null;})();
  return savePromise;}
-function show(imgUrl,add=true,title=""){base=imgUrl.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/736x/").split("?")[0];
+function show(imgUrl,add=true,title=""){base=/i\.pinimg\.com/.test(imgUrl)?imgUrl.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/736x/").split("?")[0]:imgUrl;
  $("img").src=base;$("link").value=base;$("vcard").style.display="none";$("fcard").style.display="none";$("card").style.display="block";setMsg("できた");prepareSave(base);
- if(add){let h=loadHist();const old=h.find(x=>x.url===base);
-  const keep=old&&old.name&&old.name!=="名前なし"&&!/^画像\d+$/.test(old.name);
-  h=h.filter(x=>x.url!==base);h.unshift({url:base,name:keep?old.name:autoName(title,h)});saveHist(h);renderHist();}}
+ if(add)addHist({url:base,thumb:base,type:"image",name:autoName(title,loadHist())});}
 async function namedLink(name,target){name=(name||"").trim();if(!name)return target;
  try{const r=await fetch("https://image-win.loxd.workers.dev/api/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,url:target})});
  const j=await r.json();if(j.ok)return j.url;setMsg(j.error||"名前付きリンク作れなかった");return "";}catch(e){setMsg("名前付きリンク作れなかった");return "";}}
@@ -160,10 +166,10 @@ async function renderHist(){idbItems=await idbAll();const h=loadHist();
    <button class="del" data-fact="del" data-i="${i}" aria-label="削除">🗑</button></div>
   </div></div>`;}).join("");
  $("hist").innerHTML=(idbHtml+(h.length?h.map((x,i)=>`<div class="hitem">
-  <img src="${esc(x.url)}" data-act="show" data-i="${i}" alt="">
+  <img src="${esc(x.thumb||x.url)}" data-act="show" data-i="${i}" alt="">
   <div class="hbody">
    <div class="namerow"><input value="${esc(x.name||"名前なし")}" data-name="${i}" maxlength="60"><span class="pencil">✎</span></div>
-   <div class="hurl">${esc(x.url.replace("https://",""))}</div>
+   <div class="hurl">${x.type==="tiktok"?"TikTok / ":x.type==="video"?"動画 / ":""}${esc(x.url.replace("https://",""))}</div>
    <div class="hbtns"><button data-act="copy" data-i="${i}">コピー</button>
    <button class="ghost" data-act="open" data-i="${i}">開く</button>
    <button class="del" data-act="del" data-i="${i}" aria-label="削除">🗑</button></div>
@@ -179,7 +185,10 @@ async function renderHist(){idbItems=await idbAll();const h=loadHist();
   else if(el.dataset.act==="open")window.open(item.url,"_blank");
   else if(el.dataset.act==="del"){if(!confirm("本当に捨てますか？"))return;
    hh.splice(i,1);saveHist(hh);renderHist();}
-  else if(el.dataset.act==="show"){if(/tiktokcdn/.test(item.url)){setMsg("TikTokのリンクを貼って変換して");closeDrawer();return;}show(item.url,false);closeDrawer();}});
+  else if(el.dataset.act==="show"){closeDrawer();
+   if(item.type==="tiktok"){$("url").value=item.url;fromTikTok(item.url).catch(e=>setMsg(e.message||"TikTok取得できなかった"));}
+   else if(item.type==="video")showVideo(item.url,item.name||"動画",item.url);
+   else show(item.url,false);}});
  document.querySelectorAll("[data-fname]").forEach(inp=>{const commit=async()=>{const it=idbItems[+inp.dataset.fname];
   if(it){it.name=inp.value.trim()||it.fileName;inp.value=it.name;await idbPut(it);}};
   inp.addEventListener("change",commit);inp.addEventListener("blur",commit);});
@@ -227,11 +236,10 @@ async function convert(){let url=$("url").value.trim();if(!url)return;
  if(!/^https?:\/\//.test(url))url="https://"+url;$("card").style.display="none";$("vcard").style.display="none";$("fcard").style.display="none";setMsg("取得中…");
  try{if(/tiktokcdn/.test(url))throw new Error("それはTikTokのカバー画像。TikTokのリンク（vt.tiktok.com/...）を貼って");
   if(/tiktok\.com/.test(url))return await fromTikTok(url);
-  if(/\.(mp4|webm|mov)(\?|$)/i.test(url))return showVideo(url,"動画",url);
+  if(/\.(mp4|webm|mov)(\?|$)/i.test(url)){showVideo(url,"動画",url);addHist({url,thumb:"",type:"video",name:autoName("動画",loadHist())});return;}
   if(/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(url)&&!/pinimg/.test(url)){
    base=url;$("img").src=url;$("link").value=url;$("vcard").style.display="none";$("fcard").style.display="none";$("card").style.display="block";
-   setMsg("できた");let h=loadHist();h=h.filter(x=>x.url!==url);
-   h.unshift({url,name:autoName("",h)});saveHist(h);renderHist();prepareSave(url);return;}
+   setMsg("できた");addHist({url,thumb:url,type:"image",name:autoName("",loadHist())});prepareSave(url);return;}
   const direct=url.match(/i\.pinimg\.com\/[^/]+\/[A-Za-z0-9/_.-]+\.(?:jpg|jpeg|png|webp|gif)/i);
   if(direct)return show("https://"+direct[0]);
   const pin=url.match(/\/pin\/(\d{10,})/);if(pin)return await fromPinId(pin[1]);
@@ -269,10 +277,14 @@ async function fromTikTok(url){setMsg("TikTok取得中…");
  const r=await fetch("https://www.tikwm.com/api/?url="+encodeURIComponent(url));
  const j=await r.json();const d=j.data;if(!d)throw new Error("TikTok取得できなかった");
  let play=d.hdplay||d.play||d.wmplay;
- if(!play&&d.images&&d.images.length)return show(d.images[0],true,d.title||"TikTok");
+ const cover=d.cover||d.origin_cover||(d.images&&d.images[0])||"";
+ if(!play&&d.images&&d.images.length){show(d.images[0],false,d.title||"TikTok");
+  addHist({url,thumb:cover||d.images[0],type:"tiktok",name:autoName(d.title||"TikTok",loadHist())});return;}
  if(!play)throw new Error("動画が見つからなかった");
  if(play.startsWith("/"))play="https://www.tikwm.com"+play;
- showVideo(play,d.title||"TikTok",play);}
+ showVideo(play,d.title||"TikTok",play);
+ addHist({url,thumb:cover,type:"tiktok",name:autoName(d.title||"TikTok",loadHist())});
+ setMsg("動画できた。履歴にも保存した");}
 $("vcopy").onclick=async()=>{await copyText($("vlink").value);setMsg("コピーした");};
 $("vdl").onclick=async()=>{const u=$("vlink").value;
  if(u.startsWith("blob:")&&fileBlob){shareFile(new File([fileBlob],fileName||"video.mp4",{type:fileBlob.type||"video/mp4"}));return;}
@@ -391,7 +403,8 @@ async function makeGif(){const v=$("vid");if(!v.src||gifBusy)return;
   $("card").style.display="none";$("fcard").style.display="none";$("vcard").style.display="block";
   $("gifwrap").style.display="block";
   $("gifimg").src=URL.createObjectURL(blob);
-  status("GIFできた");
+  status("GIFできた。履歴にも保存した");
+  idbAdd({name:($("vtitle").textContent||"GIF").slice(0,40),fileName:"video.gif",type:"image/gif",blob:blob,date:Date.now()}).then(()=>renderHist()).catch(()=>{});
   $("gifwrap").scrollIntoView({behavior:"smooth",block:"start"});
   uploadGif();
  }catch(e){status("GIF失敗: "+(e.message||e));$("gmsg").scrollIntoView({behavior:"smooth",block:"center"});}
