@@ -40,7 +40,7 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 <div class="msg" id="msg"></div>
 <section class="card" id="card"><img id="img" alt="">
 <input class="link" id="link" readonly>
-<div class="btns"><button id="copy">直リンクをコピー</button><button class="ghost" id="open">画像を開く</button>
+<div class="btns"><button id="copy">直リンクをコピー</button><button class="ghost" id="open">画像を開く</button><button class="ghost" id="imgdl">画像を保存</button>
 <button class="ghost" data-size="736x">736x</button><button class="ghost" data-size="originals">originals</button><button class="ghost" data-size="564x">564x</button></div></section>
 
 <section class="card" id="vcard" style="margin-top:16px">
@@ -171,6 +171,13 @@ async function convert(){let url=$("url").value.trim();if(!url)return;
 $("go").onclick=convert;$("url").addEventListener("keydown",e=>{if(e.key==="Enter")convert();});
 $("copy").onclick=async()=>{await copyText($("link").value);setMsg("コピーした");};
 $("open").onclick=()=>window.open($("link").value,"_blank");
+$("imgdl").onclick=async()=>{try{const r=await fetch($("link").value);const b=await r.blob();
+ const ext=(b.type.split("/")[1]||"jpg").replace("jpeg","jpg");
+ const file=new File([b],"image."+ext,{type:b.type});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});}
+ else{const a=document.createElement("a");a.href=URL.createObjectURL(b);
+  a.download=file.name;a.click();}setMsg("保存した");}
+ catch(e){window.open($("link").value,"_blank");}};
 document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{
  const u=base.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/"+b.dataset.size+"/");
  $("link").value=u;$("img").src=u;});
