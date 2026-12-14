@@ -40,8 +40,7 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 <div class="msg" id="msg"></div>
 <section class="card" id="card"><img id="img" alt="">
 <input class="link" id="link" readonly>
-<div class="btns"><button id="copy">直リンクをコピー</button><button class="ghost" id="open">画像を開く</button><button class="ghost" id="imgdl">画像を保存</button>
-<button class="ghost" data-size="736x">736x</button><button class="ghost" data-size="originals">originals</button><button class="ghost" data-size="564x">564x</button></div></section>
+<div class="btns"><button id="copy">直リンクコピー</button><button class="ghost" id="open">画像を開く</button><button class="ghost" id="imgdl">画像保存</button></div></section>
 
 <section class="card" id="vcard" style="margin-top:16px">
 <video id="vid" controls playsinline style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
@@ -74,7 +73,7 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 <div class="dfoot">履歴はこの端末に保存</div>
 </aside>
 <script>
-const $=id=>document.getElementById(id);let base="";
+const $=id=>document.getElementById(id);let base="";let saveFile=null,saveFor="",savePromise=null;
 const setMsg=t=>$("msg").textContent=t;
 function loadHist(){try{let h=JSON.parse(localStorage.getItem("pinHist")||"[]");
  let n=0;return h.map(x=>{const o=typeof x==="string"?{url:x,name:""}:x;
@@ -92,8 +91,24 @@ function autoName(title,h){const t=cleanTitle(title);
  if(t)return t;
  let n=1;const used=new Set(h.map(x=>x.name));
  while(used.has("画像"+n))n++;return "画像"+n;}
+async function prepareSave(url){if(saveFor===url&&savePromise)return savePromise;
+ saveFor=url;saveFile=null;
+ savePromise=(async()=>{const clean=url.split("?")[0];
+  const ext=(clean.match(/\.(jpe?g|png|gif|webp)$/i)||[])[1]?.toLowerCase()||"jpg";
+  const out=ext==="png"?"png":ext==="gif"?"gif":"jpg";
+  const mime=out==="png"?"image/png":out==="gif"?"image/gif":"image/jpeg";
+  const weserv="https://images.weserv.nl/?url="+encodeURIComponent(clean.replace(/^https?:\/\//,""))+"&output="+out;
+  const tries=[weserv,url,"https://api.allorigins.win/raw?url="+encodeURIComponent(url),
+   "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url)];
+  for(const u of tries){try{const r=await fetch(u);if(!r.ok)continue;const b=await r.blob();
+    if(!b.size||(b.type&&!b.type.startsWith("image/")))continue;
+    const type=b.type&&b.type.startsWith("image/")?b.type:mime;
+    const e=type==="image/png"?"png":type==="image/gif"?"gif":"jpg";
+    saveFile=new File([b],"image."+e,{type});return saveFile;}catch(e){}}
+  return null;})();
+ return savePromise;}
 function show(imgUrl,add=true,title=""){base=imgUrl.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/736x/").split("?")[0];
- $("img").src=base;$("link").value=base;$("card").style.display="block";setMsg("できた");
+ $("img").src=base;$("link").value=base;$("card").style.display="block";setMsg("できた");prepareSave(base);
  if(add){let h=loadHist();const old=h.find(x=>x.url===base);
   const keep=old&&old.name&&old.name!=="名前なし"&&!/^画像\d+$/.test(old.name);
   h=h.filter(x=>x.url!==base);h.unshift({url:base,name:keep?old.name:autoName(title,h)});saveHist(h);renderHist();}}
@@ -161,7 +176,7 @@ async function convert(){let url=$("url").value.trim();if(!url)return;
   if(/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(url)&&!/pinimg/.test(url)){
    base=url;$("img").src=url;$("link").value=url;$("card").style.display="block";
    setMsg("できた");let h=loadHist();h=h.filter(x=>x.url!==url);
-   h.unshift({url,name:autoName("",h)});saveHist(h);renderHist();return;}
+   h.unshift({url,name:autoName("",h)});saveHist(h);renderHist();prepareSave(url);return;}
   const direct=url.match(/i\.pinimg\.com\/[^/]+\/[A-Za-z0-9/_.-]+\.(?:jpg|jpeg|png|webp|gif)/i);
   if(direct)return show("https://"+direct[0]);
   const pin=url.match(/\/pin\/(\d{10,})/);if(pin)return await fromPinId(pin[1]);
@@ -171,16 +186,22 @@ async function convert(){let url=$("url").value.trim();if(!url)return;
 $("go").onclick=convert;$("url").addEventListener("keydown",e=>{if(e.key==="Enter")convert();});
 $("copy").onclick=async()=>{await copyText($("link").value);setMsg("コピーした");};
 $("open").onclick=()=>window.open($("link").value,"_blank");
-$("imgdl").onclick=async()=>{try{const r=await fetch($("link").value);const b=await r.blob();
- const ext=(b.type.split("/")[1]||"jpg").replace("jpeg","jpg");
- const file=new File([b],"image."+ext,{type:b.type});
- if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});}
- else{const a=document.createElement("a");a.href=URL.createObjectURL(b);
-  a.download=file.name;a.click();}setMsg("保存した");}
- catch(e){window.open($("link").value,"_blank");}};
-document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{
- const u=base.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/"+b.dataset.size+"/");
- $("link").value=u;$("img").src=u;});
+$("imgdl").onclick=()=>{
+ const url=$("link").value;
+ const doShare=file=>{
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   navigator.share({files:[file]}).then(()=>setMsg("写真に保存してね"))
+    .catch(e=>{if(e&&e.name!=="AbortError")fallbackDl(file);});
+   return true;}
+  return false;};
+ const fallbackDl=file=>{const a=document.createElement("a");
+  a.href=URL.createObjectURL(file);a.download=file.name;
+  document.body.appendChild(a);a.click();a.remove();setMsg("保存した");};
+ if(saveFile&&saveFor===url){if(!doShare(saveFile))fallbackDl(saveFile);return;}
+ setMsg("保存の準備中…");
+ prepareSave(url).then(file=>{
+  if(!file){setMsg("保存できなかった。画像を開いて長押しで保存して");return;}
+  if(!doShare(file))fallbackDl(file);});};
 
 let gifBlob=null,fileBlob=null,fileName="";
 function showVideo(src,title="",link=""){const v=$("vid");v.crossOrigin="anonymous";v.src=src;
