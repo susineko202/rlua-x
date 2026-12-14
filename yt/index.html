@@ -61,7 +61,8 @@ h2.page{font-size:20px;margin:4px 0 20px}
 .watch{display:flex;gap:24px;align-items:flex-start}
 .wmain{flex:1;min-width:0}
 .player{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
-.player iframe{width:100%;height:100%;border:0;display:block}
+.player iframe,.player video{width:100%;height:100%;border:0;display:block;background:#000}
+.player .pload{display:grid;place-items:center;height:100%;color:var(--sub);font-size:15px;padding:20px;text-align:center;line-height:1.7}
 .wtitle{font-size:20px;font-weight:700;line-height:1.35;margin:14px 0 10px}
 .wrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .wrow .av{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#333;cursor:pointer}
@@ -143,12 +144,12 @@ var main=document.getElementById("main");
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
-async function api(path){
+async function apiFrom(host,path,tries){
   var last=null;
-  for(var i=0;i<2;i++){
+  for(var i=0;i<(tries||2);i++){
     try{
       var ctl=new AbortController(),t=setTimeout(function(){ctl.abort();},45000);
-      var r=await fetch(API+path,{signal:ctl.signal});
+      var r=await fetch("https://"+host+path,{signal:ctl.signal});
       clearTimeout(t);
       if(!r.ok)throw new Error("HTTP "+r.status);
       return await r.json();
@@ -156,6 +157,7 @@ async function api(path){
   }
   throw last||new Error("fail");
 }
+function api(path){return apiFrom(SERVERS[0],path,2);}
 function fmtViews(n){
   if(n==null||n==="")return "";
   n=+n; if(!n)return "";
@@ -360,12 +362,29 @@ async function searchPage(q){
 }
 
 /* ---------- watch ---------- */
+var curQuality=720;
+async function fetchVideo(id){
+  var order=[curServer];
+  SERVERS.forEach(function(_,i){if(i!==curServer)order.push(i);});
+  var last=null;
+  for(var k=0;k<order.length;k++){
+    try{
+      var d=await apiFrom(SERVERS[order[k]],"/api/v1/videos/"+id+"?local=true",k===0?2:1);
+      if(d&&(d.formatStreams&&d.formatStreams.length||d.adaptiveFormats&&d.adaptiveFormats.length||d.hlsUrl)){
+        curServer=order[k];
+        try{localStorage.setItem("ytv_server",String(curServer));}catch(e){}
+        return d;
+      }
+      last=new Error("no streams");
+    }catch(e){last=e;}
+  }
+  throw last||new Error("fail");
+}
 async function watchPage(id){
-  main.innerHTML='<div class="watch"><div class="wmain"><div class="player" id="player"></div>'
+  main.innerHTML='<div class="watch"><div class="wmain"><div class="player" id="player"><div class="pload">読み込み中…</div></div>'
     +'<div class="wtitle">読み込み中…</div></div><div class="wside"></div></div>';
-  loadPlayer(id);
   var d=null;
-  try{d=await api("/api/v1/videos/"+id);}catch(e){}
+  try{d=await fetchVideo(id);}catch(e){}
   var rec=(d&&d.recommendedVideos)||[];
   var av=d?avatar(d,40):"";
   var subbed=d&&d.authorId?isSub(d.authorId):false;
@@ -381,6 +400,7 @@ async function watchPage(id){
     +"</div>"
     +'<div class="desc" id="desc">'+esc([d?fmtViews(d.viewCount):"",d?d.publishedText||"":""].filter(Boolean).join(" ・ ")
       +(d&&d.description?"\n\n"+d.description:""))+"</div>"
+    +'<div class="servers"><span>画質:</span><span id="qbtns"></span></div>'
     +'<div class="servers"><span>再生できない時はサーバー変更:</span>'
     +SERVERS.map(function(s,i){return '<button data-sv="'+i+'" class="'+(i===curServer?"on":"")+'">サーバー'+(i+1)+"</button>";}).join("")
     +"</div></div>"
@@ -390,17 +410,25 @@ async function watchPage(id){
           +'</div><div style="min-width:0"><div class="rt">'+esc(v.title)+"</div>"
           +'<div class="rm">'+esc(v.author||"")+"<br>"+esc([fmtViews(v.viewCount),v.publishedText||""].filter(Boolean).join(" ・ "))+"</div></div></div>";
       }).join("")+"</div></div>";
-  loadPlayer(id);
+  loadPlayer(id,d);
   if(d)saveHist(d);
   main.querySelectorAll("[data-v]").forEach(function(el){
     el.onclick=function(){location.hash="#/watch?v="+el.getAttribute("data-v");};
   });
+  renderQuality(id,d);
   main.querySelectorAll("[data-sv]").forEach(function(b){
-    b.onclick=function(){
+    b.onclick=async function(){
       curServer=+b.getAttribute("data-sv");
       try{localStorage.setItem("ytv_server",String(curServer));}catch(e){}
       main.querySelectorAll("[data-sv]").forEach(function(x){x.classList.toggle("on",x===b);});
-      loadPlayer(id);
+      var t=currentPlayTime();
+      var p=document.getElementById("player");
+      if(p)p.innerHTML='<div class="pload">読み込み中…</div>';
+      try{d=await fetchVideo(id);}catch(e){d=null;}
+      main.querySelectorAll("[data-sv]").forEach(function(x){
+        x.classList.toggle("on",+x.getAttribute("data-sv")===curServer);});
+      renderQuality(id,d);
+      loadPlayer(id,d,t);
     };
   });
   var desc=document.getElementById("desc");
@@ -416,15 +444,134 @@ async function watchPage(id){
   };
   window.scrollTo(0,0);
 }
-function loadPlayer(id){
+function streamHeight(f){
+  var m=String(f.qualityLabel||f.resolution||"").match(/(\d+)p/);
+  return m?+m[1]:0;
+}
+function pickStreams(d){
+  if(!d)return null;
+  var fmt=(d.formatStreams||[]).filter(function(f){return f.url;});
+  if(fmt.length){
+    fmt.sort(function(a,b){return streamHeight(a)-streamHeight(b);});
+    var best=fmt[0];
+    fmt.forEach(function(f){if(streamHeight(f)<=curQuality)best=f;});
+    return {video:best,audio:null,heights:fmt.map(streamHeight)};
+  }
+  var ad=d.adaptiveFormats||[];
+  var vids=ad.filter(function(f){
+    return f.url&&/^video\/mp4/.test(f.type||"")&&(f.type||"").indexOf("avc1")>=0;
+  });
+  if(!vids.length)vids=ad.filter(function(f){return f.url&&/^video\/mp4/.test(f.type||"");});
+  var auds=ad.filter(function(f){return f.url&&/^audio\/mp4/.test(f.type||"");});
+  if(!auds.length)auds=ad.filter(function(f){return f.url&&/^audio\//.test(f.type||"");});
+  if(!vids.length)return null;
+  vids.sort(function(a,b){return streamHeight(a)-streamHeight(b);});
+  var v=vids[0];
+  vids.forEach(function(f){if(streamHeight(f)<=curQuality)v=f;});
+  auds.sort(function(a,b){return (+a.bitrate||0)-(+b.bitrate||0);});
+  var heights=[];
+  vids.forEach(function(f){var h=streamHeight(f);if(h&&heights.indexOf(h)<0)heights.push(h);});
+  return {video:v,audio:auds.length?auds[auds.length-1]:null,heights:heights};
+}
+function currentPlayTime(){
+  var v=document.querySelector("#player video");
+  return v&&isFinite(v.currentTime)?v.currentTime:0;
+}
+var curVideoData=null,curVideoId=null;
+function renderQuality(id,d){
+  curVideoId=id;curVideoData=d;
+  var box=document.getElementById("qbtns");
+  if(!box)return;
+  var picked=pickStreams(d);
+  var heights=picked?picked.heights.filter(function(h){return h>=144;}):[];
+  if(!heights.length){box.innerHTML="";return;}
+  box.innerHTML=heights.map(function(h){
+    return '<button data-q="'+h+'" class="'+(h===streamHeight(picked.video)?"on":"")+'">'+h+"p</button>";
+  }).join(" ");
+  box.querySelectorAll("[data-q]").forEach(function(b){
+    b.onclick=function(){
+      curQuality=+b.getAttribute("data-q");
+      var t=currentPlayTime();
+      renderQuality(id,d);
+      loadPlayer(id,d,t);
+    };
+  });
+}
+function loadPlayer(id,d,startAt){
   var p=document.getElementById("player");
   if(!p)return;
+  curVideoId=id;if(d)curVideoData=d;
+  var picked=pickStreams(d);
+  if(!picked&&!(d&&d.liveNow&&d.hlsUrl)){
+    p.innerHTML='<div class="pload">再生できなかった。<br>下のサーバー変更を試して。</div>';
+    return;
+  }
   p.innerHTML="";
-  var f=document.createElement("iframe");
-  f.src="https://"+SERVERS[curServer]+"/embed/"+id+"?autoplay=1";
-  f.allow="autoplay; fullscreen; picture-in-picture";
-  f.allowFullscreen=true;
-  p.appendChild(f);
+  var v=document.createElement("video");
+  v.controls=true;v.autoplay=true;v.playsInline=true;v.preload="auto";
+  v.setAttribute("playsinline","");
+  var ts=(d&&d.videoThumbnails)||[];
+  if(ts.length)v.poster=ts[ts.length-1].url;
+  if(d&&d.liveNow&&d.hlsUrl&&v.canPlayType("application/vnd.apple.mpegurl")){
+    v.src=d.hlsUrl;
+    p.appendChild(v);
+    v.play().catch(function(){});
+    return;
+  }
+  if(!picked){
+    p.innerHTML='<div class="pload">ライブはこの端末で再生できない。</div>';
+    return;
+  }
+  v.src=picked.video.url;
+  p.appendChild(v);
+  var a=null;
+  if(picked.audio){
+    a=document.createElement("audio");
+    a.preload="auto";a.src=picked.audio.url;
+    p.appendChild(a);
+    var syncing=false;
+    function sync(force){
+      if(!a)return;
+      if(force||Math.abs(a.currentTime-v.currentTime)>0.35){
+        try{a.currentTime=v.currentTime;}catch(e){}
+      }
+      a.playbackRate=v.playbackRate;
+      a.volume=v.volume;a.muted=v.muted;
+    }
+    v.addEventListener("play",function(){sync(true);a.play().catch(function(){});});
+    v.addEventListener("pause",function(){a.pause();});
+    v.addEventListener("seeking",function(){sync(true);});
+    v.addEventListener("seeked",function(){sync(true);if(!v.paused)a.play().catch(function(){});});
+    v.addEventListener("ratechange",function(){a.playbackRate=v.playbackRate;});
+    v.addEventListener("volumechange",function(){a.volume=v.volume;a.muted=v.muted;});
+    v.addEventListener("waiting",function(){a.pause();});
+    v.addEventListener("playing",function(){sync(false);a.play().catch(function(){});});
+    v.addEventListener("timeupdate",function(){
+      if(!v.paused&&Math.abs(a.currentTime-v.currentTime)>0.5)sync(true);
+    });
+    v.addEventListener("ended",function(){a.pause();});
+  }
+  var tried=false;
+  v.addEventListener("error",async function(){
+    if(tried||curVideoId!==id)return;
+    tried=true;
+    p.innerHTML='<div class="pload">読み込み中…</div>';
+    try{
+      curServer=(curServer+1)%SERVERS.length;
+      var nd=await fetchVideo(id);
+      curVideoData=nd;renderQuality(id,nd);
+      loadPlayer(id,nd,startAt||0);
+    }catch(e){
+      p.innerHTML='<div class="pload">再生できなかった。<br>下のサーバー変更を試して。</div>';
+    }
+  },true);
+  if(startAt){
+    v.addEventListener("loadedmetadata",function(){
+      try{v.currentTime=startAt;}catch(e){}
+      if(a)try{a.currentTime=startAt;}catch(e){}
+    },{once:true});
+  }
+  v.play().catch(function(){});
 }
 
 /* ---------- channel ---------- */
