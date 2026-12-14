@@ -118,7 +118,7 @@ async function prepareSave(url){if(saveFor===url&&savePromise)return savePromise
   return null;})();
  return savePromise;}
 function show(imgUrl,add=true,title=""){base=imgUrl.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/736x/").split("?")[0];
- $("img").src=base;$("link").value=base;$("card").style.display="block";setMsg("できた");prepareSave(base);
+ $("img").src=base;$("link").value=base;$("vcard").style.display="none";$("fcard").style.display="none";$("card").style.display="block";setMsg("できた");prepareSave(base);
  if(add){let h=loadHist();const old=h.find(x=>x.url===base);
   const keep=old&&old.name&&old.name!=="名前なし"&&!/^画像\d+$/.test(old.name);
   h=h.filter(x=>x.url!==base);h.unshift({url:base,name:keep?old.name:autoName(title,h)});saveHist(h);renderHist();}}
@@ -183,11 +183,11 @@ async function resolveShort(url){
    if(hit&&hit.img)return show(hit.img,true,hit.title||"");if(hit&&hit.id)return await fromPinId(hit.id);}catch(e){}}
  throw new Error("取得できなかった。Pinterestのpin URL（pinterest.com/pin/...）で試して");}
 async function convert(){let url=$("url").value.trim();if(!url)return;
- if(!/^https?:\/\//.test(url))url="https://"+url;$("card").style.display="none";setMsg("取得中…");
+ if(!/^https?:\/\//.test(url))url="https://"+url;$("card").style.display="none";$("vcard").style.display="none";$("fcard").style.display="none";setMsg("取得中…");
  try{if(/tiktok\.com|vt\.tiktok|vm\.tiktok/.test(url))return await fromTikTok(url);
   if(/\.(mp4|webm|mov)(\?|$)/i.test(url))return showVideo(url,"動画",url);
   if(/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(url)&&!/pinimg/.test(url)){
-   base=url;$("img").src=url;$("link").value=url;$("card").style.display="block";
+   base=url;$("img").src=url;$("link").value=url;$("vcard").style.display="none";$("fcard").style.display="none";$("card").style.display="block";
    setMsg("できた");let h=loadHist();h=h.filter(x=>x.url!==url);
    h.unshift({url,name:autoName("",h)});saveHist(h);renderHist();prepareSave(url);return;}
   const direct=url.match(/i\.pinimg\.com\/[^/]+\/[A-Za-z0-9/_.-]+\.(?:jpg|jpeg|png|webp|gif)/i);
@@ -217,17 +217,18 @@ $("imgdl").onclick=()=>{
   if(!doShare(file))fallbackDl(file);});};
 
 let gifBlob=null,gifLink="",fileBlob=null,fileName="";
-function showVideo(src,title="",link=""){const v=$("vid");v.crossOrigin="anonymous";v.src=src;
- $("vtitle").textContent=title;$("vlink").value=link||src;$("vcard").style.display="block";
- $("gifwrap").style.display="none";gifBlob=null;gifLink="";setMsg("動画できた");}
+function showVideo(src,title="",link=""){const v=$("vid");v.crossOrigin="anonymous";
+ v.src=/^https?:\/\//.test(src)?"https://image-win.loxd.workers.dev/proxy?url="+encodeURIComponent(src):src;
+ $("vtitle").textContent=title;$("vlink").value=link||src;
+ $("card").style.display="none";$("fcard").style.display="none";$("vcard").style.display="block";
+ $("gifwrap").style.display="none";gifBlob=null;gifLink="";setMsg("動画できた。下の「GIFにする」でGIFにできる");
+ $("vcard").scrollIntoView({behavior:"smooth",block:"start"});}
 async function fromTikTok(url){setMsg("TikTok取得中…");
  const r=await fetch("https://www.tikwm.com/api/?url="+encodeURIComponent(url));
  const j=await r.json();const d=j.data;if(!d)throw new Error("TikTok取得できなかった");
  let play=d.hdplay||d.play||d.wmplay;if(!play)throw new Error("動画が見つからなかった");
  if(play.startsWith("/"))play="https://www.tikwm.com"+play;
- showVideo(play,d.title||"TikTok",play);
- if(d.cover){let h=loadHist();h=h.filter(x=>x.url!==d.cover);
-  h.unshift({url:d.cover,name:autoName(d.title||"TikTok",h)});saveHist(h);renderHist();}}
+ showVideo(play,d.title||"TikTok",play);}
 $("vcopy").onclick=async()=>{await copyText($("vlink").value);setMsg("コピーした");};
 $("vdl").onclick=()=>{const a=document.createElement("a");a.href=$("vlink").value;
  a.download="video.mp4";a.target="_blank";a.click();};
@@ -271,8 +272,11 @@ async function makeGif(){const v=$("vid");if(!v.src)return;
   if(!window.GIF)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js");
   const workerText=await (await fetch("https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js")).text();
   const workerUrl=URL.createObjectURL(new Blob([workerText],{type:"text/javascript"}));
+  if(v.error)throw new Error("動画を読み込めなかった。もう一回変換して");
   if(!v.duration||isNaN(v.duration))await new Promise((res,rej)=>{
-   v.onloadedmetadata=res;v.onerror=rej;setTimeout(rej,15000);});
+   const to=setTimeout(()=>rej(new Error("動画の読み込みが終わらない。もう一回変換して")),20000);
+   v.onloadedmetadata=()=>{clearTimeout(to);res();};
+   v.onerror=()=>{clearTimeout(to);rej(new Error("動画を読み込めなかった。もう一回変換して"));};});
   const start=Math.max(0,parseFloat($("gstart").value)||0);
   let end=parseFloat($("gend").value);if(!end||isNaN(end)||end>v.duration)end=v.duration;
   if(end<=start)throw new Error("終了は開始より後にして");
@@ -285,14 +289,19 @@ async function makeGif(){const v=$("vid");if(!v.src)return;
   const gif=new GIF({workers:2,quality:10,width:w,height:h,workerScript:workerUrl});
   v.pause();
   for(let t=start;t<end;t+=step){
-   await new Promise((res,rej)=>{const to=setTimeout(rej,10000);
+   await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error("動画のシークが終わらない")),10000);
     v.onseeked=()=>{clearTimeout(to);res();};v.currentTime=Math.min(t,end-0.01);});
    ctx.drawImage(v,0,0,w,h);
+   try{ctx.getImageData(0,0,1,1);}catch(e){throw new Error("この動画はGIFにできない（取得先がブロックしてる）");}
    gif.addFrame(ctx,{copy:true,delay});
    setMsg("GIF作成中… "+Math.round((t-start)/(end-start)*100)+"%");}
   gif.on("progress",p=>setMsg("GIF書き出し中… "+Math.round(p*100)+"%"));
-  gif.on("finished",blob=>{gifBlob=blob;gifLink="";$("gifimg").src=URL.createObjectURL(blob);
-   $("gifwrap").style.display="block";setMsg("GIFできた");uploadGif();});
+  gif.on("finished",blob=>{gifBlob=blob;gifLink="";
+   $("card").style.display="none";$("fcard").style.display="none";$("vcard").style.display="block";
+   $("gifimg").onload=()=>$("gifwrap").scrollIntoView({behavior:"smooth",block:"start"});
+   $("gifimg").src=URL.createObjectURL(blob);
+   $("gifwrap").style.display="block";setMsg("GIFできた");
+   $("gifwrap").scrollIntoView({behavior:"smooth",block:"start"});uploadGif();});
   gif.render();
  }catch(e){setMsg("GIF失敗: "+(e.message||e));}}
 $("makegif").onclick=makeGif;
