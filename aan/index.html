@@ -634,9 +634,14 @@ function loadScript(src) {
 }
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-function fetchInvidiousInfo(instance, videoId) {
-  return fetchWithTimeout(instance + "/api/v1/videos/" + videoId + "?local=true",
-    {}, 20000).then(function (res) {
+function fetchInvidiousInfo(instance, videoId, attempt) {
+  attempt = attempt || 0;
+  /* First hit on this instance can take >20s (measured 17.5s);
+     iPhone on mobile data timed out and fell through to the dead
+     cobalt fallback. Give it 90s and one retry. */
+  return fetchWithTimeout(instance + "/api/v1/videos/" + videoId +
+    "?local=true&fields=title,author,adaptiveFormats",
+    {}, 90000).then(function (res) {
       if (!res.ok) throw new Error("Invidious HTTP " + res.status);
       return res.json();
     }).then(function (data) {
@@ -644,6 +649,12 @@ function fetchInvidiousInfo(instance, videoId) {
         throw new Error("形式一覧が取れなかった");
       }
       return data;
+    }).catch(function (error) {
+      if (attempt < 1) return sleep(1000).then(function () {
+        return fetchInvidiousInfo(instance, videoId, attempt + 1);
+      });
+      throw new Error("動画情報の取得に失敗した（" +
+        (error && error.message ? error.message : error) + "）");
     });
 }
 
@@ -673,6 +684,11 @@ function fetchStreamChunked(getFormat, onProgress) {
         })
         .then(function (buf) {
           if (!buf.byteLength) throw new Error("空のチャンク");
+          /* If a proxy ignores Range and returns the whole file
+             (200), keep only the requested window. */
+          if (total && buf.byteLength > total - pos) {
+            buf = buf.slice(0, total - pos);
+          }
           chunks.push(new Uint8Array(buf));
           pos += buf.byteLength;
           if (pos > MAX_BYTES) {
@@ -722,14 +738,62 @@ function pickVideoFormat(formats, quality) {
   return chosen || videos[0] || null;
 }
 
+var unlockedAudioCtx = null;
+function unlockAudio() {
+  /* iOS Safari: an AudioContext created after a long async
+     download starts suspended and decodeAudioData can hang/fail.
+     Create+resume it inside the tap handler instead. */
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!unlockedAudioCtx) unlockedAudioCtx = new AC();
+    if (unlockedAudioCtx.state === "suspended") unlockedAudioCtx.resume();
+  } catch (e) {}
+}
+function decodeAudio(m4aBytes) {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  var ctx = unlockedAudioCtx || (OAC ? new OAC(2, 44100, 44100) : (AC ? new AC() : null));
+  if (!ctx) return Promise.reject(new Error("音声デコード不可"));
+  if (ctx.state === "suspended" && ctx.resume) ctx.resume().catch(function () {});
+  return new Promise(function (resolve, reject) {
+    var done = false;
+    var timer = setTimeout(function () {
+      if (!done) { done = true; reject(new Error("音声デコード時間切れ")); }
+    }, 60000);
+    function ok(buffer) { if (!done) { done = true; clearTimeout(timer); resolve(buffer); } }
+    function ng(error) { if (!done) { done = true; clearTimeout(timer); reject(error || new Error("音声デコード失敗")); } }
+    try {
+      /* Callback form: older Safari decodeAudioData promise form
+         is unreliable for AAC-in-MP4. */
+      var ret = ctx.decodeAudioData(m4aBytes.slice().buffer, ok, ng);
+      if (ret && ret.then) ret.then(ok, ng);
+    } catch (e) { ng(e); }
+  });
+}
+function encodeMp3WithFfmpeg(m4aBytes, bitrate) {
+  return loadFfmpeg().then(function (ffmpeg) {
+    return ffmpeg.writeFile("in.m4a", m4aBytes)
+      .then(function () {
+        return ffmpeg.exec(["-i", "in.m4a", "-vn", "-codec:a", "libmp3lame",
+          "-b:a", bitrate + "k", "out.mp3"]);
+      })
+      .then(function (code) {
+        if (code !== 0) throw new Error("MP3変換に失敗した");
+        return ffmpeg.readFile("out.mp3");
+      })
+      .then(function (data) {
+        ffmpeg.deleteFile("in.m4a").catch(function () {});
+        ffmpeg.deleteFile("out.mp3").catch(function () {});
+        return new Uint8Array(data);
+      });
+  });
+}
 function encodeMp3InBrowser(m4aBytes, bitrate) {
   return loadScript("https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js")
     .then(function () {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC || !window.lamejs) throw new Error("このブラウザではMP3変換できない");
-      var ctx = new AC();
-      var copy = m4aBytes.slice().buffer;
-      return ctx.decodeAudioData(copy).then(function (buffer) {
+      if (!window.lamejs) throw new Error("MP3変換ライブラリが読めなかった");
+      return decodeAudio(m4aBytes).then(function (buffer) {
         var channels = Math.min(2, buffer.numberOfChannels);
         var sampleRate = buffer.sampleRate;
         var length = buffer.length;
@@ -760,11 +824,15 @@ function encodeMp3InBrowser(m4aBytes, bitrate) {
           var bytes = new Uint8Array(total);
           var offset = 0;
           parts.forEach(function (p) { bytes.set(p, offset); offset += p.length; });
-          if (ctx.close) ctx.close().catch(function () {});
           return bytes;
         }
         return encodeStep();
       });
+    })
+    .catch(function () {
+      /* iOS Safari sometimes refuses AAC-in-MP4 in
+         decodeAudioData; transcode with ffmpeg.wasm instead. */
+      return encodeMp3WithFfmpeg(m4aBytes, bitrate);
     });
 }
 
@@ -901,10 +969,15 @@ function convert(rawUrl, format, spec, onProgress) {
     : Promise.reject(new Error("YouTubeリンクじゃない"));
   return primary.catch(function (error) {
       if (error instanceof TooLargeError) throw error;
+      var primaryMessage = error && error.message ? error.message : String(error);
       return fetchViaCobalt(body, format === "mp4" ? isMp4File : isMp3File,
                             format === "mp4" ? "MP4" : "MP3", onProgress)
         .then(function (cobalt) {
           return { bytes: cobalt.bytes, filename: cobalt.filename };
+        })
+        .catch(function (cobaltError) {
+          throw new Error(primaryMessage + " / 予備も失敗: " +
+            (cobaltError && cobaltError.message ? cobaltError.message : cobaltError));
         });
     })
     .then(function (result) {
@@ -1246,6 +1319,10 @@ function startDownload() {
     setNotice("取得済みのファイルを表示してる");
     renderResult();
     return;
+  }
+  unlockAudio();
+  if (format === "mp3") {
+    loadScript("https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js").catch(function () {});
   }
   setNotice("");
   state.resultId = null;
