@@ -35,13 +35,37 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 </style></head><body>
 <header><button id="burger" aria-label="履歴を開く"><span></span><span></span><span></span></button><div class="name">Pinterest 直リンク</div></header>
 <main>
-<div class="sub">pin.it / PinterestのURLを貼ると画像の直リンク（i.pinimg.com）にする</div>
-<div class="row"><input id="url" placeholder="https://pin.it/..." inputmode="url"><button id="go">変換</button></div>
+<div class="sub">Pinterest・写真・動画・TikTok対応。動画はGIFにもできる</div>
+<div class="row"><input id="url" placeholder="Pinterest / TikTok / 画像・動画URL" inputmode="url"><button id="go">変換</button></div>
 <div class="msg" id="msg"></div>
 <section class="card" id="card"><img id="img" alt="">
 <input class="link" id="link" readonly>
 <div class="btns"><button id="copy">直リンクをコピー</button><button class="ghost" id="open">画像を開く</button>
 <button class="ghost" data-size="736x">736x</button><button class="ghost" data-size="originals">originals</button><button class="ghost" data-size="564x">564x</button></div></section>
+
+<section class="card" id="vcard" style="margin-top:16px">
+<video id="vid" controls playsinline style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
+<div id="vtitle" style="margin:12px 2px;font-weight:700"></div>
+<input class="link" id="vlink" readonly placeholder="動画直リンク">
+<div class="row" style="margin:10px 0">
+<input id="gstart" type="number" min="0" step="0.1" placeholder="開始 秒（空=最初）">
+<input id="gend" type="number" min="0" step="0.1" placeholder="終了 秒（空=最後まで）">
+</div>
+<div class="btns"><button id="makegif">GIFにする</button>
+<button class="ghost" id="vcopy">動画リンクをコピー</button>
+<button class="ghost" id="vdl">動画を保存</button></div>
+<div id="gifwrap" style="display:none;margin-top:16px">
+<img id="gifimg" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000">
+<div class="btns" style="margin-top:10px"><button id="gifdl">GIFを保存</button></div></div>
+</section>
+<section style="margin-top:22px;background:#1a1a1a;border:1px solid #2b2b2b;border-radius:20px;padding:16px">
+<div style="font-weight:800;font-size:18px;margin-bottom:6px">写真・動画ファイル</div>
+<div class="sub" style="margin-bottom:12px">端末の写真はプレビュー・保存、動画はGIF化できる</div>
+<input id="file" type="file" accept="image/*,video/*" style="width:100%">
+<div id="finfo" class="msg"></div>
+<img id="fimg" alt="" style="display:none;width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000">
+<div class="btns" style="margin-top:10px"><button class="ghost" id="fdl" style="display:none">ファイルを保存</button></div>
+</section>
 </main>
 <div id="overlay"></div>
 <aside id="drawer">
@@ -132,7 +156,13 @@ async function resolveShort(url){
  throw new Error("取得できなかった。Pinterestのpin URL（pinterest.com/pin/...）で試して");}
 async function convert(){let url=$("url").value.trim();if(!url)return;
  if(!/^https?:\/\//.test(url))url="https://"+url;$("card").style.display="none";setMsg("取得中…");
- try{const direct=url.match(/i\.pinimg\.com\/[^/]+\/[A-Za-z0-9/_.-]+\.(?:jpg|jpeg|png|webp|gif)/i);
+ try{if(/tiktok\.com|vt\.tiktok|vm\.tiktok/.test(url))return await fromTikTok(url);
+  if(/\.(mp4|webm|mov)(\?|$)/i.test(url))return showVideo(url,"動画",url);
+  if(/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(url)&&!/pinimg/.test(url)){
+   base=url;$("img").src=url;$("link").value=url;$("card").style.display="block";
+   setMsg("できた");let h=loadHist();h=h.filter(x=>x.url!==url);
+   h.unshift({url,name:autoName("",h)});saveHist(h);renderHist();return;}
+  const direct=url.match(/i\.pinimg\.com\/[^/]+\/[A-Za-z0-9/_.-]+\.(?:jpg|jpeg|png|webp|gif)/i);
   if(direct)return show("https://"+direct[0]);
   const pin=url.match(/\/pin\/(\d{10,})/);if(pin)return await fromPinId(pin[1]);
   if(/pin\.it\//.test(url))return await resolveShort(url);
@@ -144,6 +174,63 @@ $("open").onclick=()=>window.open($("link").value,"_blank");
 document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{
  const u=base.replace(/i\.pinimg\.com\/[^/]+\//,"i.pinimg.com/"+b.dataset.size+"/");
  $("link").value=u;$("img").src=u;});
+
+let gifBlob=null,fileBlob=null,fileName="";
+function showVideo(src,title="",link=""){const v=$("vid");v.crossOrigin="anonymous";v.src=src;
+ $("vtitle").textContent=title;$("vlink").value=link||src;$("vcard").style.display="block";
+ $("gifwrap").style.display="none";gifBlob=null;setMsg("動画できた");}
+async function fromTikTok(url){setMsg("TikTok取得中…");
+ const r=await fetch("https://www.tikwm.com/api/?url="+encodeURIComponent(url));
+ const j=await r.json();const d=j.data;if(!d)throw new Error("TikTok取得できなかった");
+ let play=d.hdplay||d.play||d.wmplay;if(!play)throw new Error("動画が見つからなかった");
+ if(play.startsWith("/"))play="https://www.tikwm.com"+play;
+ showVideo(play,d.title||"TikTok",play);
+ if(d.cover){let h=loadHist();h=h.filter(x=>x.url!==d.cover);
+  h.unshift({url:d.cover,name:autoName(d.title||"TikTok",h)});saveHist(h);renderHist();}}
+$("vcopy").onclick=async()=>{await copyText($("vlink").value);setMsg("コピーした");};
+$("vdl").onclick=()=>{const a=document.createElement("a");a.href=$("vlink").value;
+ a.download="video.mp4";a.target="_blank";a.click();};
+$("gifdl").onclick=()=>{if(!gifBlob)return;const a=document.createElement("a");
+ a.href=URL.createObjectURL(gifBlob);a.download="video.gif";a.click();};
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement("script");
+ sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
+async function makeGif(){const v=$("vid");if(!v.src)return;
+ try{setMsg("GIF準備中…");
+  if(!window.GIF)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js");
+  const workerText=await (await fetch("https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js")).text();
+  const workerUrl=URL.createObjectURL(new Blob([workerText],{type:"text/javascript"}));
+  if(!v.duration||isNaN(v.duration))await new Promise((res,rej)=>{
+   v.onloadedmetadata=res;v.onerror=rej;setTimeout(rej,15000);});
+  const start=Math.max(0,parseFloat($("gstart").value)||0);
+  let end=parseFloat($("gend").value);if(!end||isNaN(end)||end>v.duration)end=v.duration;
+  if(end<=start)throw new Error("終了は開始より後にして");
+  if(end-start>30)throw new Error("GIFは30秒まで");
+  const fps=10,w=Math.min(360,v.videoWidth||360);
+  const h=Math.max(2,Math.round(w*(v.videoHeight||w)/(v.videoWidth||w)));
+  const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  const gif=new GIF({workers:2,quality:10,width:w,height:h,workerScript:workerUrl});
+  v.pause();
+  for(let t=start;t<end;t+=1/fps){
+   await new Promise((res,rej)=>{const to=setTimeout(rej,10000);
+    v.onseeked=()=>{clearTimeout(to);res();};v.currentTime=Math.min(t,end-0.01);});
+   ctx.drawImage(v,0,0,w,h);
+   gif.addFrame(ctx,{copy:true,delay:1000/fps});
+   setMsg("GIF作成中… "+Math.round((t-start)/(end-start)*100)+"%");}
+  gif.on("progress",p=>setMsg("GIF書き出し中… "+Math.round(p*100)+"%"));
+  gif.on("finished",blob=>{gifBlob=blob;$("gifimg").src=URL.createObjectURL(blob);
+   $("gifwrap").style.display="block";setMsg("GIFできた");});
+  gif.render();
+ }catch(e){setMsg("GIF失敗: "+(e.message||e));}}
+$("makegif").onclick=makeGif;
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;
+ fileBlob=f;fileName=f.name;$("finfo").textContent=f.name+" / "+(f.size/1048576).toFixed(2)+"MB";
+ const url=URL.createObjectURL(f);$("fdl").style.display="inline-block";
+ if(f.type.startsWith("image/")){$("fimg").src=url;$("fimg").style.display="block";
+  $("vcard").style.display="none";}
+ else if(f.type.startsWith("video/")){$("fimg").style.display="none";showVideo(url,f.name,url);}};
+$("fdl").onclick=()=>{if(!fileBlob)return;const a=document.createElement("a");
+ a.href=URL.createObjectURL(fileBlob);a.download=fileName||"file";a.click();};
 const q=new URLSearchParams(location.search).get("url");if(q){$("url").value=q;convert();}
 renderHist();
 </script></body></html>
