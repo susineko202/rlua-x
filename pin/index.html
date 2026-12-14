@@ -47,7 +47,7 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 <div class="btns"><button id="copy">リンクコピー</button><button class="ghost" id="open">画像を開く</button><button class="ghost" id="imgdl">画像保存</button></div></section>
 
 <section class="card" id="vcard" style="margin-top:16px">
-<video id="vid" controls playsinline style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
+<video id="vid" controls playsinline muted preload="auto" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
 <div id="vtitle" style="margin:12px 2px;font-weight:700"></div>
 <input class="link" id="vlink" readonly placeholder="動画直リンク">
 <div class="row" style="margin:10px 0">
@@ -62,6 +62,7 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 <div class="btns"><button id="makegif">GIFにする</button>
 <button class="ghost" id="vcopy">動画リンクをコピー</button>
 <button class="ghost" id="vdl">動画を保存</button></div>
+<div id="gmsg" class="msg" style="color:#fff;font-weight:700"></div>
 <div id="gifwrap" style="display:none;margin-top:16px">
 <img id="gifimg" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000">
 <input class="link" id="giflink" readonly placeholder="GIFリンク作成中…">
@@ -265,45 +266,88 @@ $("gifdl").onclick=()=>{if(!gifBlob)return;
 function gifFallback(file){const a=document.createElement("a");
  a.href=URL.createObjectURL(file);a.download="video.gif";
  document.body.appendChild(a);a.click();a.remove();setMsg("保存した");}
-function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement("script");
- sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
-async function makeGif(){const v=$("vid");if(!v.src)return;
- try{setMsg("GIF準備中…");
-  if(!window.GIF)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js");
-  const workerText=await (await fetch("https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js")).text();
-  const workerUrl=URL.createObjectURL(new Blob([workerText],{type:"text/javascript"}));
+let gifBusy=false;
+function seekTo(v,t,ms=8000){return new Promise(res=>{
+ if(Math.abs(v.currentTime-t)<0.05&&v.readyState>=2)return res();
+ let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener("seeked",fin);res();};
+ v.addEventListener("seeked",fin);setTimeout(fin,ms);
+ try{v.currentTime=t;}catch(e){fin();}});}
+async function makeGif(){const v=$("vid");if(!v.src||gifBusy)return;
+ gifBusy=true;const btn=$("makegif");btn.disabled=true;
+ const status=t=>{setMsg(t);$("gmsg").textContent=t;};
+ try{status("GIF準備中…");$("gifwrap").style.display="none";
+  let enc;
+  try{enc=await import("https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js");}
+  catch(e){enc=await import("https://unpkg.com/gifenc@1.0.3/dist/gifenc.esm.js");}
   if(v.error)throw new Error("動画を読み込めなかった。もう一回変換して");
-  if(!v.duration||isNaN(v.duration))await new Promise((res,rej)=>{
-   const to=setTimeout(()=>rej(new Error("動画の読み込みが終わらない。もう一回変換して")),20000);
-   v.onloadedmetadata=()=>{clearTimeout(to);res();};
-   v.onerror=()=>{clearTimeout(to);rej(new Error("動画を読み込めなかった。もう一回変換して"));};});
+  if(!v.duration||isNaN(v.duration)){if(v.readyState===0)v.load();
+   await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error("動画の読み込みが終わらない。もう一回変換して")),25000);
+    v.addEventListener("loadedmetadata",()=>{clearTimeout(to);res();},{once:true});
+    v.addEventListener("error",()=>{clearTimeout(to);rej(new Error("動画を読み込めなかった。もう一回変換して"));},{once:true});});}
   const start=Math.max(0,parseFloat($("gstart").value)||0);
   let end=parseFloat($("gend").value);if(!end||isNaN(end)||end>v.duration)end=v.duration;
   if(end<=start)throw new Error("終了は開始より後にして");
   if(end-start>30)throw new Error("GIFは30秒まで");
   const speed=parseFloat($("gspeed").value)||1;
-  const delay=100,step=delay/1000*speed,w=Math.min(360,v.videoWidth||360);
+  const step=0.1*speed,w=Math.min(320,v.videoWidth||320);
   const h=Math.max(2,Math.round(w*(v.videoHeight||w)/(v.videoWidth||w)));
   const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext("2d",{willReadFrequently:true});
-  const gif=new GIF({workers:2,quality:10,width:w,height:h,workerScript:workerUrl});
-  v.pause();
-  for(let t=start;t<end;t+=step){
-   await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error("動画のシークが終わらない")),10000);
-    v.onseeked=()=>{clearTimeout(to);res();};v.currentTime=Math.min(t,end-0.01);});
-   ctx.drawImage(v,0,0,w,h);
-   try{ctx.getImageData(0,0,1,1);}catch(e){throw new Error("この動画はGIFにできない（取得先がブロックしてる）");}
-   gif.addFrame(ctx,{copy:true,delay});
-   setMsg("GIF作成中… "+Math.round((t-start)/(end-start)*100)+"%");}
-  gif.on("progress",p=>setMsg("GIF書き出し中… "+Math.round(p*100)+"%"));
-  gif.on("finished",blob=>{gifBlob=blob;gifLink="";
-   $("card").style.display="none";$("fcard").style.display="none";$("vcard").style.display="block";
-   $("gifimg").onload=()=>$("gifwrap").scrollIntoView({behavior:"smooth",block:"start"});
-   $("gifimg").src=URL.createObjectURL(blob);
-   $("gifwrap").style.display="block";setMsg("GIFできた");
-   $("gifwrap").scrollIntoView({behavior:"smooth",block:"start"});uploadGif();});
-  gif.render();
- }catch(e){setMsg("GIF失敗: "+(e.message||e));}}
+  const gif=enc.GIFEncoder();let frames=0;
+  const pal=[];for(let r=0;r<6;r++)for(let g=0;g<6;g++)for(let b=0;b<6;b++)pal.push([r*51,g*51,b*51]);
+  while(pal.length<256)pal.push([0,0,0]);
+  const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+  const addFrame=()=>{ctx.drawImage(v,0,0,w,h);
+   const data=ctx.getImageData(0,0,w,h).data;
+   const idx=new Uint8Array(w*h);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,o=i*4,dd=(bayer[(y&3)*4+(x&3)]-7.5)*1.6;
+    const r=Math.min(5,Math.max(0,Math.round((data[o]+dd)/51)));
+    const g=Math.min(5,Math.max(0,Math.round((data[o+1]+dd)/51)));
+    const b=Math.min(5,Math.max(0,Math.round((data[o+2]+dd)/51)));
+    idx[i]=r*36+g*6+b;}
+   gif.writeFrame(idx,w,h,{palette:frames===0?pal:undefined,delay:100,repeat:0});frames++;};
+  v.pause();v.muted=true;v.playsInline=true;v.playbackRate=speed;
+  status("GIF作成中… 0%");
+  await seekTo(v,start);
+  let played=false;
+  try{await v.play();played=true;}catch(e){played=false;}
+  if(played){
+   await new Promise((resolve,reject)=>{
+    let next=start,lastT=v.currentTime,lastProgress=Date.now(),done=false;
+    const finish=()=>{if(done)return;done=true;v.pause();resolve();};
+    const tick=(now,meta)=>{if(done)return;
+     const t=meta&&typeof meta.mediaTime==="number"?meta.mediaTime:v.currentTime;
+     if(t>lastT+0.01){lastT=t;lastProgress=Date.now();}
+     if(t>=next&&t<end+step){
+      try{addFrame();}catch(e){done=true;v.pause();reject(new Error("この動画はGIFにできない（取得先がブロックしてる）"));return;}
+      status("GIF作成中… "+Math.min(99,Math.round((t-start)/(end-start)*100))+"%");
+      while(next<=t)next+=step;}
+     if(t>=end||v.ended){finish();return;}
+     if(Date.now()-lastProgress>15000){done=true;v.pause();reject(new Error("動画が止まった。もう一回GIFにして"));return;}
+     if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(tick);
+     else requestAnimationFrame(()=>tick());};
+    if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(tick);
+    else requestAnimationFrame(()=>tick());});
+  }else{
+   for(let t=start;t<end;t+=step){await seekTo(v,Math.min(t,end-0.01),6000);
+    try{addFrame();}catch(e){throw new Error("この動画はGIFにできない（取得先がブロックしてる）");}
+    status("GIF作成中… "+Math.round((t-start)/(end-start)*100)+"%");
+    await new Promise(r=>setTimeout(r,0));}
+  }
+  v.pause();v.playbackRate=1;
+  if(!frames)throw new Error("フレームが取れなかった。もう一回GIFにして");
+  status("GIF書き出し中…");await new Promise(r=>setTimeout(r,30));
+  gif.finish();
+  const blob=new Blob([gif.bytes()],{type:"image/gif"});
+  gifBlob=blob;gifLink="";
+  $("card").style.display="none";$("fcard").style.display="none";$("vcard").style.display="block";
+  $("gifwrap").style.display="block";
+  $("gifimg").src=URL.createObjectURL(blob);
+  status("GIFできた");
+  $("gifwrap").scrollIntoView({behavior:"smooth",block:"start"});
+  uploadGif();
+ }catch(e){status("GIF失敗: "+(e.message||e));$("gmsg").scrollIntoView({behavior:"smooth",block:"center"});}
+ finally{gifBusy=false;btn.disabled=false;}}
 $("makegif").onclick=makeGif;
 $("upload").onclick=()=>$("file").click();
 $("file").onchange=e=>{const f=e.target.files[0];if(!f)return;$("fcard").style.display="block";
