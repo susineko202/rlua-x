@@ -43,6 +43,7 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 <div class="msg" id="msg"></div>
 <section class="card" id="card"><img id="img" alt="">
 <input class="link" id="link" readonly>
+<input class="link" id="lname" placeholder="リンク名（例 cat）空なら普通のリンク" style="margin-top:8px">
 <div class="btns"><button id="copy">リンクコピー</button><button class="ghost" id="open">画像を開く</button><button class="ghost" id="imgdl">画像保存</button></div></section>
 
 <section class="card" id="vcard" style="margin-top:16px">
@@ -64,6 +65,7 @@ button.ghost{background:#262626}.msg{color:#bbb;min-height:24px;margin:14px 2px;
 <div id="gifwrap" style="display:none;margin-top:16px">
 <img id="gifimg" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000">
 <input class="link" id="giflink" readonly placeholder="GIFリンク作成中…">
+<input class="link" id="glname" placeholder="リンク名（例 cat）空なら普通のリンク" style="margin-top:8px">
 <div class="btns"><button id="gifcopy">リンクコピー</button>
 <button class="ghost" id="gifopen">GIFを開く</button>
 <button class="ghost" id="gifdl">GIF保存</button></div></div>
@@ -120,6 +122,9 @@ function show(imgUrl,add=true,title=""){base=imgUrl.replace(/i\.pinimg\.com\/[^/
  if(add){let h=loadHist();const old=h.find(x=>x.url===base);
   const keep=old&&old.name&&old.name!=="名前なし"&&!/^画像\d+$/.test(old.name);
   h=h.filter(x=>x.url!==base);h.unshift({url:base,name:keep?old.name:autoName(title,h)});saveHist(h);renderHist();}}
+async function namedLink(name,target){name=(name||"").trim();if(!name)return target;
+ try{const r=await fetch("https://image.loxd.workers.dev/api/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,url:target})});
+ const j=await r.json();if(j.ok)return j.url;setMsg(j.error||"名前付きリンク作れなかった");return "";}catch(e){setMsg("名前付きリンク作れなかった");return "";}}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}
  catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
   ta.select();try{document.execCommand("copy");}catch(_){}ta.remove();return true;}}
@@ -192,7 +197,7 @@ async function convert(){let url=$("url").value.trim();if(!url)return;
   throw new Error("PinterestのURLを貼って");}
  catch(e){setMsg(e.message||"失敗した");}}
 $("go").onclick=convert;$("url").addEventListener("keydown",e=>{if(e.key==="Enter")convert();});
-$("copy").onclick=async()=>{await copyText($("link").value);setMsg("コピーした");};
+$("copy").onclick=async()=>{const u=await namedLink($("lname").value,$("link").value);if(!u)return;$("link").value=u;await copyText(u);setMsg("コピーした");};
 $("open").onclick=()=>window.open($("link").value,"_blank");
 $("imgdl").onclick=()=>{
  const url=$("link").value;
@@ -247,7 +252,7 @@ async function uploadGif(){if(!gifBlob)return"";if(gifLink)return gifLink;
    if(u&&/^https:\/\//.test(u)){gifLink=u;$("giflink").value=u;return u;}}catch(e){}}
  $("giflink").placeholder="リンク作れなかった。もう一回コピーを押して";return"";}
 $("gifcopy").onclick=async()=>{const u=gifLink||await uploadGif();
- if(!u){setMsg("リンク作れなかった");return;}await copyText(u);setMsg("コピーした");};
+ if(!u){setMsg("リンク作れなかった");return;}const n=await namedLink($("glname").value,u);if(!n)return;$("giflink").value=n;await copyText(n);setMsg("コピーした");};
 $("gifopen").onclick=async()=>{const u=gifLink||await uploadGif();
  window.open(u||URL.createObjectURL(gifBlob),"_blank");};
 $("gifdl").onclick=()=>{if(!gifBlob)return;
