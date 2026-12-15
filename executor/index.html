@@ -244,7 +244,7 @@ body:not(.pc) .savedlist{grid-template-columns:1fr}
 .log .err{color:var(--red)}.log .out{color:var(--blue)}
 
 /* settings */
-.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.setgrid{display:grid;grid-template-columns:1fr;gap:12px;align-content:start}
 .group{background:var(--panel);border:1px solid var(--line);border-radius:5px;overflow:hidden}
 .group h2{margin:0;padding:13px 15px 3px;font-size:11.5px;letter-spacing:.08em;color:var(--sub);text-transform:uppercase}
 .rowitem{display:flex;align-items:center;gap:12px;padding:11px 15px;min-height:54px}
@@ -442,12 +442,6 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
                 <button class="switch" role="switch" aria-checked="true" id="antiAfkSwitch" data-setting="Anti AFK" aria-label="Anti AFK"></button></div>
             </div>
             <div class="group">
-              <h2>Button Color</h2>
-              <div class="rowitem"><div class="txt"><b>ボタンの色</b><span>カラーピッカーで変更（保存される）</span></div>
-                <div class="colorwrap"><span class="colorhex" id="btnColorHex">#7c5cff</span>
-                <input type="color" id="btnColor" value="#7c5cff" aria-label="ボタンの色"></div></div>
-            </div>
-            <div class="group">
               <h2>Background</h2>
               <div class="rowitem"><div class="txt"><b>背景 ON/OFF</b><span>OFFで背景なし（真っ黒）。保存される</span></div>
                 <button class="switch" role="switch" aria-checked="true" id="bgSwitch" aria-label="背景 ON/OFF"></button></div>
@@ -457,6 +451,12 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
                 <button class="smallbtn" id="bgApply">適用</button>
                 <button class="smallbtn" id="bgReset">Reset</button>
               </div>
+            </div>
+            <div class="group">
+              <h2>Button Color</h2>
+              <div class="rowitem"><div class="txt"><b>ボタンの色</b><span>カラーピッカーで変更（保存される）</span></div>
+                <div class="colorwrap"><span class="colorhex" id="btnColorHex">#7c5cff</span>
+                <input type="color" id="btnColor" value="#7c5cff" aria-label="ボタンの色"></div></div>
             </div>
             <div class="group">
               <h2>About</h2>
