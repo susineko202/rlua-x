@@ -19,7 +19,6 @@ button,a.btn{width:100%;height:56px;margin-top:16px;border-radius:9px;font-size:
 .keybox small{display:block;color:rgba(255,255,255,.6);letter-spacing:2px;font-weight:700}
 #key{margin-top:8px;font-size:clamp(19px,5vw,25px);font-weight:850;letter-spacing:1px;word-break:break-all;user-select:all}
 #copy{border:1px solid rgba(255,255,255,.25);background:#1c1c26;color:#fff}
-.back{border:1px solid rgba(212,175,55,.45);color:#f0d894;background:transparent}
 .note{margin-top:16px;font-size:13px;color:rgba(255,255,255,.6);line-height:1.7}
 .hide{display:none!important}
 </style></head><body>
@@ -28,8 +27,7 @@ button,a.btn{width:100%;height:56px;margin-top:16px;border-radius:9px;font-size:
   <div class="exec">KEY SYSTEM</div><div class="line"></div>
 
   <!-- LOXD Free flow, 1 checkpoint:
-       start (0/1) -> Get Free Key -> checkpoint -> return with hash
-       -> Checkpoint reached / Continue -> done (1/1) -> Show Key -> key -->
+       start (0/1) -> Get Free Key -> checkpoint -> return with hash -> key -->
   <section id="viewStart" class="hide">
     <div class="dots">○</div>
     <div class="count">Checkpoints: 0 / 1</div>
@@ -38,26 +36,13 @@ button,a.btn{width:100%;height:56px;margin-top:16px;border-radius:9px;font-size:
     <p class="note">Press the button and complete the checkpoint.<br>You will return here automatically.</p>
   </section>
 
-  <section id="viewPass" class="hide">
-    <div class="dots">○</div>
-    <div class="count">Checkpoints: 0 / 1</div>
-    <p class="lead">Checkpoint reached!<br>Tap Continue to count this checkpoint.</p>
-    <button class="main" id="btnContinue">Continue</button>
-  </section>
 
-  <section id="viewDone" class="hide">
-    <div class="dots">●</div>
-    <div class="count">Checkpoints: 1 / 1</div>
-    <button class="main" id="btnShow">Show Key</button>
-    <p class="note">One last step — press the button to reveal your key.</p>
-  </section>
 
   <section id="viewKey" class="hide">
     <div class="dots">●</div>
     <div class="count">Checkpoints: 1 / 1</div>
     <div class="keybox"><small>YOUR KEY</small><div id="key"></div>
       <button id="copy">Copy Key</button>
-      <a class="btn back" href="../?v=121">Null Xに戻る</a>
     </div>
     <p class="note">Keyは24時間有効です。</p>
   </section>
@@ -78,7 +63,7 @@ function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function del(k){try{localStorage.removeItem(k)}catch(e){}}
 function show(id){
-  ["viewStart","viewPass","viewDone","viewKey"].forEach(function(x){
+  ["viewStart","viewKey"].forEach(function(x){
     document.getElementById(x).classList.toggle("hide",x!==id);
   });
 }
@@ -86,11 +71,19 @@ function show(id){
 var until=Number(get(K_UNTIL)||0);if(until&&until<=Date.now()){del(K_STEP);del(K_UNTIL);del(K_START)}
 var step=Number(get(K_STEP)||0);
 var hash=new URLSearchParams(location.search).get("hash")||"";
+function showKey(){
+  document.getElementById("key").textContent=nullxKeyFor(0);
+  show("viewKey");
+}
 if(step>=1){
-  show("viewDone");
+  showKey();
 }else if(hash&&get(K_START)){
-  /* returned from the checkpoint: opening alone does not count it */
-  show("viewPass");
+  /* returned from the checkpoint: count it and show the key right away */
+  del(K_START);
+  set(K_STEP,"1");
+  set(K_UNTIL,String(Date.now()+24*60*60*1000));
+  try{history.replaceState(null,"",location.pathname)}catch(e){}
+  showKey();
 }else{
   if(hash){try{history.replaceState(null,"",location.pathname)}catch(e){}}
   show("viewStart");
@@ -99,18 +92,6 @@ document.getElementById("btnStart").addEventListener("click",function(){
   set(K_START,String(Date.now()));
   set(K_STEP,"0");
   location.href=CHECKPOINT_URL;
-});
-document.getElementById("btnContinue").addEventListener("click",function(){
-  if(!get(K_START)){show("viewStart");return}
-  del(K_START);
-  set(K_STEP,"1");
-  set(K_UNTIL,String(Date.now()+24*60*60*1000));
-  try{history.replaceState(null,"",location.pathname)}catch(e){}
-  show("viewDone");
-});
-document.getElementById("btnShow").addEventListener("click",function(){
-  document.getElementById("key").textContent=nullxKeyFor(0);
-  show("viewKey");
 });
 document.getElementById("copy").addEventListener("click",function(){
   var k=document.getElementById("key").textContent,btn=this;
