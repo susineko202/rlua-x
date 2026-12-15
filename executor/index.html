@@ -194,6 +194,10 @@ body.rotated .flipbtn{display:block}
 .miniconsole b{color:#fff;font-family:var(--sans);font-size:10px;letter-spacing:.09em;margin-right:8px}
 
 /* script hub */
+.hubbar{flex:none;padding:14px 16px 0}
+.hubbar .search{margin-bottom:0}
+.hubbar .hubstatus{margin:8px 2px 0}
+#panel-hub .scroll{padding-top:10px}
 .search{width:100%;min-height:44px;border-radius:5px;border:1px solid var(--line);
   background:rgba(0,0,0,.50);padding:0 15px;font-size:14px;outline:0;margin-bottom:12px;color:#fff}
 .search:focus{border-color:var(--accent)}
@@ -540,9 +544,11 @@ body:not(.pc) .loadpct{font-size:28px}
 
         <!-- Script Hub -->
         <section class="panel" id="panel-hub" aria-label="Script Hub">
-          <div class="scroll">
+          <div class="hubbar">
             <input class="search" id="hubSearch" type="search" placeholder="Search scripts / game…" aria-label="Search scripts">
             <div class="hubstatus" id="hubStatus">ScriptBlox 読み込み中…</div>
+          </div>
+          <div class="scroll">
             <div class="hublist" id="hubGrid"></div>
             <button class="btn hubmore" id="hubMore">もっと見る</button>
             <div class="empty" id="hubEmpty">見つからんかった</div>
