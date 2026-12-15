@@ -103,8 +103,8 @@ body.rotated.flip .stage{transform:translate(-50%,-50%) rotate(-90deg) scale(var
 
 .topbar{flex:none;height:32px;display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;
   background:transparent;border-bottom:1px solid var(--line);text-shadow:0 1px 6px rgba(0,0,0,.85)}
-.tri{flex:none;width:26px;height:24px;display:grid;place-items:center}
-.tri svg{width:24px;height:22px;filter:drop-shadow(0 2px 8px rgba(124,92,255,.65))}
+.tri{flex:none;width:46px;height:26px;display:grid;place-items:center}
+.tri svg{width:44px;height:30px}
 .titlebox{display:flex;align-items:baseline;gap:8px;min-width:0}
 .titlebox h1{margin:0;font-size:14px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
 .titlebox span{font-size:11px;color:#e8e8ee;font-weight:650;white-space:nowrap}
@@ -281,7 +281,7 @@ input[type=color]{width:52px;height:38px;border:1px solid var(--line2);border-ra
   z-index:30;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .reopen.show{display:grid;animation:floatpulse 2.2s ease-in-out infinite}
 .reopen.dragging{cursor:grabbing;animation:none;transform:scale(1.06)}
-.reopen svg{width:27px;height:25px;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(124,92,255,.8))}
+.reopen svg{width:40px;height:30px;pointer-events:none}
 @keyframes floatpulse{0%,100%{box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 0 4px rgba(124,92,255,.14),0 0 18px rgba(124,92,255,.4)}
   50%{box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 0 7px rgba(124,92,255,.22),0 0 30px rgba(124,92,255,.65)}}
 @media(prefers-reduced-motion:reduce){.reopen.show{animation:none}}
@@ -335,11 +335,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
   <!-- full-screen executor UI -->
   <div class="window closed" id="window">
     <header class="topbar">
-      <div class="tri" aria-hidden="true">
-        <svg viewBox="0 0 24 22"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#4da3ff"/></linearGradient></defs>
-          <path d="M12 2.5 22 20H2Z" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linejoin="round"/></svg>
-      </div>
+      <div class="tri" aria-hidden="true"><svg viewBox="0 0 48 36" aria-hidden="true"><path d="M14 7 5 18l9 11M34 7l9 11-9 11M28 4 20 32" fill="none" stroke="#f5f7fc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="24" y="30" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="33" font-weight="900" fill="#fff" stroke="#050609" stroke-width="3" paint-order="stroke">?</text></svg></div>
       <div class="titlebox"><h1>Null X</h1><span>v2.0 · UI Preview</span></div>
       <div class="status"><span class="dot"></span><span>Not Injected</span></div>
       <div class="topspacer"></div>
@@ -469,8 +465,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
     </div>
   </div>
 
-  <button class="reopen show" id="btnReopen" aria-label="Null Xを開く">
-    <svg viewBox="0 0 24 22"><path d="M12 2.5 22 20H2Z" fill="none" stroke="#8f7bff" stroke-width="3" stroke-linejoin="round"/></svg>
+  <button class="reopen show" id="btnReopen" aria-label="Null Xを開く"><svg viewBox="0 0 48 36" aria-hidden="true"><path d="M14 7 5 18l9 11M34 7l9 11-9 11M28 4 20 32" fill="none" stroke="#f5f7fc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="24" y="30" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="33" font-weight="900" fill="#fff" stroke="#050609" stroke-width="3" paint-order="stroke">?</text></svg>
   </button>
   <div class="modalwrap" id="hubModal" role="dialog" aria-modal="true" aria-labelledby="hubModalTitle">
     <div class="modal">
