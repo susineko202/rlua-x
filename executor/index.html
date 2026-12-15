@@ -26,7 +26,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 button:active{transform:scale(.96)}
 
 /* ================= stage: fixed 844x390 design, scaled to fit ================= */
-.stage{position:fixed;left:50%;top:50%;width:844px;height:390px;overflow:hidden;background:#0b0b10;
+.stage{position:fixed;left:50%;top:50%;width:844px;height:390px;overflow:visible;background:#0b0b10;
   transform:translate(-50%,-50%) scale(var(--fit,1));transform-origin:center center}
 body.rotated .stage{transform:translate(-50%,-50%) rotate(90deg) scale(var(--fit,1))}
 body.rotated.flip .stage{transform:translate(-50%,-50%) rotate(-90deg) scale(var(--fit,1))}
@@ -653,13 +653,8 @@ $("btnClose").addEventListener("click",function(){
     }
     var fit=window.__nullxFit||1;lx/=fit;ly/=fit;
     var nl=drag.left+lx,nt=drag.top+ly;
-    /* PC only: stage is a centered 844x390 window with overflow hidden,
-       so dragging past its edge made the button vanish. Keep it fully
-       inside the PC window. Mobile keeps no limit (user request). */
-    if(window.__nullxIsPC){
-      nl=Math.max(0,Math.min(stage.clientWidth-btn.offsetWidth,nl));
-      nt=Math.max(0,Math.min(stage.clientHeight-btn.offsetHeight,nt));
-    }
+    /* No limit on PC or mobile: stage overflow is visible, so the
+       button can sit outside the 844x390 frame and stay visible. */
     btn.style.left=nl+"px";
     btn.style.top=nt+"px";
     btn.style.bottom="auto";
@@ -1012,16 +1007,6 @@ function applyLayout(){
   }
   window.__nullxFit=fit;
   window.__nullxIsPC=isPC;
-  if(isPC){
-    /* If it was left outside (e.g. dragged off on mobile, then resized
-       to PC), pull it back inside the PC window so it stays reachable. */
-    var rb=$("btnReopen");
-    if(rb.style.left){
-      var cl=Math.max(0,Math.min(stage.clientWidth-rb.offsetWidth,parseFloat(rb.style.left)||0));
-      var ct=Math.max(0,Math.min(stage.clientHeight-rb.offsetHeight,parseFloat(rb.style.top)||0));
-      rb.style.left=cl+"px";rb.style.top=ct+"px";
-    }
-  }
   document.documentElement.style.setProperty("--fit",fit);
   /* editor font sized so ~14 lines show at any stage height (mobile) */
   var stageH=isPC?390:(forceLand&&portrait?vw:vh);
