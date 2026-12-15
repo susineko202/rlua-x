@@ -482,14 +482,13 @@ body:not(.pc) .keyright h2{font-size:26px;margin-bottom:18px}
             <button class="btn" id="btnClear">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg>Clear
             </button>
-            <button class="btn" id="btnOpen">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open
+            <button class="btn" id="btnOpen" title="コピーしたScriptを貼り付け" aria-label="コピーしたScriptを貼り付け">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Paste
             </button>
             <button class="btn" id="btnSave">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>Save
             </button>
           </div>
-          <input type="file" id="fileInput" accept=".lua,.luau,.txt,text/plain" hidden>
         </section>
 
         <!-- Script Hub -->
@@ -888,17 +887,20 @@ $("btnClear").addEventListener("click",function(){
   log("[Null X] Editor cleared","info");toast("クリアした");
 });
 
-/* ---------- open / save ---------- */
-$("btnOpen").addEventListener("click",function(){$("fileInput").click()});
-$("fileInput").addEventListener("change",function(){
-  var f=this.files&&this.files[0];if(!f)return;
-  var reader=new FileReader();
-  reader.onload=function(){
-    addFile(f.name,String(reader.result||""));
-    log("[Null X] Opened "+f.name,"ok");toast(f.name+" を開いた");
-  };
-  reader.onerror=function(){log("[Null X] Failed to open file","err");toast("開けんかった")};
-  reader.readAsText(f);this.value="";
+/* ---------- open (paste copied script) / save ---------- */
+$("btnOpen").addEventListener("click",function(){
+  function fail(){
+    log("[Null X] Paste failed — clipboard permission denied. Long-press the editor to paste manually","err");
+    codeEl.focus();
+  }
+  if(!navigator.clipboard||!navigator.clipboard.readText){fail();return}
+  navigator.clipboard.readText().then(function(text){
+    text=String(text||"");
+    if(!text){log("[Null X] Clipboard is empty — copy a script first","warn");return}
+    codeEl.value=text;saveCurrent();renderEditor();codeEl.focus();
+    codeEl.setSelectionRange(0,0);codeEl.scrollTop=0;
+    log("[Null X] Pasted copied script ("+text.split("\n").length+" lines)","ok");
+  }).catch(fail);
 });
 /* ---------- home / saved scripts (Delta-style) ---------- */
 var SAVED_KEY="nullx-saved-scripts";
