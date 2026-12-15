@@ -197,6 +197,7 @@ body.rotated .flipbtn{display:block}
   border-radius:5px;padding:10px;min-width:0}
 .cardmain{flex:1;min-width:0}
 .card h3{margin:0;font-size:12.5px;line-height:1.3;overflow-wrap:anywhere}
+.gamename{margin-top:3px;font-size:10px;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
 .tag{display:inline-block;margin-top:6px;font-size:8.5px;font-weight:800;letter-spacing:.04em;color:var(--sub);
   background:rgba(12,12,16,.50);padding:3px 6px;border-radius:999px;overflow-wrap:anywhere}
 .card p{margin:6px 0 0;font-size:11px;line-height:1.45;color:var(--sub);
@@ -774,10 +775,10 @@ renderSaved();
 
 /* ---------- script hub ---------- */
 var SCRIPTS=[
- {name:"LOXD HUB Private",tag:"FTAP · PRIVATE",mark:"LX",desc:"FTAP用メインハブ。Grab・Kill・Visuals全部入り。",file:"loxd_private.lua",obfuscated:true},
- {name:"LOXD HUB Free",tag:"FTAP · FREE",mark:"LX",desc:"キー認証ありの無料版。基本機能はこちら。",file:"loxd_free.lua",obfuscated:true},
- {name:"Naw Private",tag:"VIOLENCE DISTRICT",mark:"NW",desc:"暴力地区用。Auto Parry・ESP・Emote Wheel入り。",file:"naw_private.lua",obfuscated:true},
- {name:"Grabkick",tag:"FTAP · XOCU ALIGN",mark:"GK",desc:"掴んで固定して蹴り飛ばす単体スクリプト。",file:"grabkick.lua",obfuscated:false,
+ {name:"LOXD HUB Private",game:"FTAP",tag:"FTAP · PRIVATE",mark:"LX",desc:"FTAP用メインハブ。Grab・Kill・Visuals全部入り。",file:"loxd_private.lua",obfuscated:true},
+ {name:"LOXD HUB Free",game:"FTAP",tag:"FTAP · FREE",mark:"LX",desc:"キー認証ありの無料版。基本機能はこちら。",file:"loxd_free.lua",obfuscated:true},
+ {name:"Naw Private",game:"Violence District",tag:"VIOLENCE DISTRICT",mark:"NW",desc:"暴力地区用。Auto Parry・ESP・Emote Wheel入り。",file:"naw_private.lua",obfuscated:true},
+ {name:"Grabkick",game:"FTAP",tag:"FTAP · XOCU ALIGN",mark:"GK",desc:"掴んで固定して蹴り飛ばす単体スクリプト。",file:"grabkick.lua",obfuscated:false,
   source:"-- Grabkick (plain source)\nlocal Players = game:GetService(\"Players\")\nlocal player = Players.LocalPlayer\nprint(\"Grabkick loaded: \" .. player.Name)"}
 ];
 function snippet(s){
@@ -800,9 +801,10 @@ SCRIPTS.forEach(function(s,i){
   var card=document.createElement("article");card.className="card";
   card.dataset.search=s.name.toLowerCase();
   card.innerHTML=
-    '<div class="cardmain"><h3></h3></div>'+
+    '<div class="cardmain"><h3></h3><div class="gamename"></div></div>'+
     '<div class="cardbtns"><button class="btn load">Load</button></div>';
   card.querySelector("h3").textContent=s.name;
+  card.querySelector(".gamename").textContent=s.game||"";
   card.querySelector(".load").addEventListener("click",function(){openHubModal(s)});
   hubGrid.appendChild(card);
 });
