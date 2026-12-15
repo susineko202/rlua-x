@@ -1292,10 +1292,20 @@ try{localStorage.removeItem("nullx-ui-size")}catch(e){}
 (function(){
   var input=$("gateKeyInput"),field=$("keyField");
   var KEY_TTL=24*60*60*1000;
+  function nullxKeyFor(offsetDays){
+    var now=new Date(Date.now()+9*60*60*1000+(offsetDays||0)*24*60*60*1000);
+    var date=now.getUTCFullYear()+"-"+String(now.getUTCMonth()+1).padStart(2,"0")+"-"+String(now.getUTCDate()).padStart(2,"0");
+    var seed="NULLX|"+date+"|v119",h=2166136261;
+    for(var i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}
+    var chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",out="";
+    for(var j=0;j<12;j++){h^=h<<13;h^=h>>>17;h^=h<<5;out+=chars[(h>>>0)%chars.length]}
+    return "NULLX-"+out.slice(0,4)+"-"+out.slice(4,8)+"-"+out.slice(8,12);
+  }
+  function validKey(k){k=(k||"").trim().toUpperCase();return k===nullxKeyFor(0)||k===nullxKeyFor(-1)}
   try{
     var saved=localStorage.getItem("nullx-key")||"";
     var expires=Number(localStorage.getItem("nullx-key-expires")||0);
-    if(saved&&expires>Date.now()){
+    if(saved&&expires>Date.now()&&validKey(saved)){
       input.value=saved;
       $("keyGate").classList.add("hide");
       openFromFloat();
@@ -1306,8 +1316,8 @@ try{localStorage.removeItem("nullx-ui-size")}catch(e){}
     }
   }catch(e){}
   function verify(){
-    var k=input.value.trim();
-    if(!k){field.classList.remove("err");void field.offsetWidth;field.classList.add("err");input.focus();return}
+    var k=input.value.trim().toUpperCase();input.value=k;
+    if(!validKey(k)){field.classList.remove("err");void field.offsetWidth;field.classList.add("err");input.focus();return}
     try{
       localStorage.setItem("nullx-key",k);
       localStorage.setItem("nullx-key-expires",String(Date.now()+KEY_TTL));
@@ -1320,10 +1330,8 @@ try{localStorage.removeItem("nullx-ui-size")}catch(e){}
   input.addEventListener("keydown",function(e){if(e.key==="Enter")verify()});
   input.addEventListener("input",function(){field.classList.remove("err")});
   $("btnGetKey").addEventListener("click",function(){
-    var chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",k="NULLX-";
-    for(var i=0;i<8;i++)k+=chars[Math.floor(Math.random()*chars.length)];
-    input.value=k;field.classList.remove("err");input.focus();
-    log("[Null X] Demo key issued (simulation)","info");
+    var w=window.open("key/","_blank");
+    if(!w)location.href="key/";
   });
 })();
 
