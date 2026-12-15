@@ -203,6 +203,18 @@ body.rotated .flipbtn{display:block}
 .cardbtns{margin-top:auto;display:flex}
 .cardbtns .btn{flex:1;min-height:32px;padding:0 8px;font-size:12px;border-radius:5px}
 .empty{display:none;text-align:center;color:var(--dim);padding:36px 0;font-size:14px}
+/* script hub load modal */
+.modalwrap{position:absolute;inset:0;z-index:40;display:none;place-items:center;background:rgba(0,0,0,.55);padding:14px}
+.modalwrap.show{display:grid}
+.modal{width:300px;max-width:92%;background:rgba(12,12,16,.88);border:1px solid var(--line2);border-radius:5px;
+  padding:14px;box-shadow:0 18px 44px rgba(0,0,0,.6);text-shadow:0 1px 6px rgba(0,0,0,.85)}
+.modalhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.modalhead h3{margin:0;font-size:15px;line-height:1.35;flex:1;overflow-wrap:anywhere}
+.modalx{flex:none;width:28px;height:28px;border-radius:5px;background:rgba(12,12,16,.50);
+  border:1px solid var(--line);color:var(--sub);font-size:15px;font-weight:800;display:grid;place-items:center}
+.modalbtns{display:flex;flex-direction:column;gap:7px}
+.modalbtns .btn{min-height:38px;font-size:13px;width:100%}
+.modalnote{display:none;margin-top:9px;font-size:11px;line-height:1.5;color:var(--sub);text-align:center}
 
 /* home / saved scripts */
 .homehead{display:flex;align-items:center;gap:10px;margin-bottom:11px}
@@ -452,6 +464,19 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
   <button class="reopen show" id="btnReopen" aria-label="Null Xを開く">
     <svg viewBox="0 0 24 22"><path d="M12 2.5 22 20H2Z" fill="none" stroke="#8f7bff" stroke-width="3" stroke-linejoin="round"/></svg>
   </button>
+  <div class="modalwrap" id="hubModal" role="dialog" aria-modal="true" aria-labelledby="hubModalTitle">
+    <div class="modal">
+      <div class="modalhead"><h3 id="hubModalTitle"></h3>
+        <button class="modalx" id="hubModalClose" aria-label="閉じる">×</button></div>
+      <div class="modalbtns">
+        <button class="btn execute" id="hubExec">▶ 実行</button>
+        <button class="btn" id="hubSave">Save</button>
+        <button class="btn" id="hubCopyScript">スクリプトコピー</button>
+        <button class="btn" id="hubCopySource">ソースコードコピー</button>
+      </div>
+      <div class="modalnote" id="hubModalNote">難読化されてるからソースコードコピーは無し</div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status"></div>
 </div>
 
@@ -756,10 +781,11 @@ renderSaved();
 
 /* ---------- script hub ---------- */
 var SCRIPTS=[
- {name:"LOXD HUB Private",tag:"FTAP · PRIVATE",mark:"LX",desc:"FTAP用メインハブ。Grab・Kill・Visuals全部入り。",file:"loxd_private.lua"},
- {name:"LOXD HUB Free",tag:"FTAP · FREE",mark:"LX",desc:"キー認証ありの無料版。基本機能はこちら。",file:"loxd_free.lua"},
- {name:"Naw Private",tag:"VIOLENCE DISTRICT",mark:"NW",desc:"暴力地区用。Auto Parry・ESP・Emote Wheel入り。",file:"naw_private.lua"},
- {name:"Grabkick",tag:"FTAP · XOCU ALIGN",mark:"GK",desc:"掴んで固定して蹴り飛ばす単体スクリプト。",file:"grabkick.lua"}
+ {name:"LOXD HUB Private",tag:"FTAP · PRIVATE",mark:"LX",desc:"FTAP用メインハブ。Grab・Kill・Visuals全部入り。",file:"loxd_private.lua",obfuscated:true},
+ {name:"LOXD HUB Free",tag:"FTAP · FREE",mark:"LX",desc:"キー認証ありの無料版。基本機能はこちら。",file:"loxd_free.lua",obfuscated:true},
+ {name:"Naw Private",tag:"VIOLENCE DISTRICT",mark:"NW",desc:"暴力地区用。Auto Parry・ESP・Emote Wheel入り。",file:"naw_private.lua",obfuscated:true},
+ {name:"Grabkick",tag:"FTAP · XOCU ALIGN",mark:"GK",desc:"掴んで固定して蹴り飛ばす単体スクリプト。",file:"grabkick.lua",obfuscated:false,
+  source:"-- Grabkick (plain source)\nlocal Players = game:GetService(\"Players\")\nlocal player = Players.LocalPlayer\nprint(\"Grabkick loaded: \" .. player.Name)"}
 ];
 function snippet(s){
   return "-- "+s.name+"\n-- TODO: paste your loadstring URL here\nloadstring(game:HttpGet(\"YOUR_URL_HERE\"))()";
@@ -786,11 +812,45 @@ SCRIPTS.forEach(function(s,i){
   card.querySelector("h3").textContent=s.name;
   card.querySelector(".tag").textContent=s.tag;
   card.querySelector("p").textContent=s.desc;
-  card.querySelector(".load").addEventListener("click",function(){
-    addFile(s.file,snippet(s));
-    switchTab("editor");log("[Null X] Loaded "+s.name+" into editor","info");toast(s.name+" を読み込んだ");
-  });
+  card.querySelector(".load").addEventListener("click",function(){openHubModal(s)});
   hubGrid.appendChild(card);
+});
+var hubModalScript=null;
+function openHubModal(s){
+  hubModalScript=s;
+  $("hubModalTitle").textContent=s.name;
+  $("hubCopySource").style.display=s.obfuscated?"none":"";
+  $("hubModalNote").style.display=s.obfuscated?"block":"none";
+  $("hubModal").classList.add("show");
+}
+function closeHubModal(){$("hubModal").classList.remove("show");hubModalScript=null}
+$("hubModalClose").addEventListener("click",closeHubModal);
+$("hubModal").addEventListener("click",function(e){if(e.target===this)closeHubModal()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeHubModal()});
+$("hubExec").addEventListener("click",function(){
+  var s=hubModalScript;if(!s)return;closeHubModal();
+  addFile(s.file,snippet(s));switchTab("editor");simulateExecute(s.name);
+});
+$("hubSave").addEventListener("click",function(){
+  var s=hubModalScript;if(!s)return;
+  var list=loadSaved().filter(function(x){return x.name!==s.file});
+  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:s.file,code:snippet(s),savedAt:Date.now()});
+  storeSaved(list);renderSaved();closeHubModal();
+  log("[Null X] Saved "+s.name+" to Home","ok");toast(s.name+" をHomeに保存した");
+});
+$("hubCopyScript").addEventListener("click",function(){
+  var s=hubModalScript;if(!s)return;
+  copyText(snippet(s),function(ok){
+    log("[Null X] Script copied: "+s.name,ok?"ok":"err");
+    toast(ok?"スクリプトをコピーした":"コピーできんかった");
+  });
+});
+$("hubCopySource").addEventListener("click",function(){
+  var s=hubModalScript;if(!s||s.obfuscated||!s.source)return;
+  copyText(s.source,function(ok){
+    log("[Null X] Source copied: "+s.name,ok?"ok":"err");
+    toast(ok?"ソースコードをコピーした":"コピーできんかった");
+  });
 });
 $("hubSearch").addEventListener("input",function(){
   var q=this.value.trim().toLowerCase(),visible=0;
