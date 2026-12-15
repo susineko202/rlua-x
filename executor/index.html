@@ -25,8 +25,8 @@ button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 button:active{transform:scale(.96)}
 
-/* ================= stage: fixed 844x390 design, scaled to fit ================= */
-.stage{position:fixed;left:50%;top:50%;width:844px;height:390px;overflow:visible;background:#0b0b10;
+/* ================= stage: fixed 850x450 design, scaled to fit ================= */
+.stage{position:fixed;left:50%;top:50%;width:850px;height:450px;overflow:visible;background:#0b0b10;
   transform:translate(-50%,-50%) scale(var(--fit,1));transform-origin:center center}
 body.rotated .stage{transform:translate(-50%,-50%) rotate(90deg) scale(var(--fit,1))}
 body.rotated.flip .stage{transform:translate(-50%,-50%) rotate(-90deg) scale(var(--fit,1))}
@@ -655,7 +655,7 @@ $("btnClose").addEventListener("click",function(){
     var fit=window.__nullxFit||1;lx/=fit;ly/=fit;
     var nl=drag.left+lx,nt=drag.top+ly;
     /* No limit on PC or mobile: stage overflow is visible, so the
-       button can sit outside the 844x390 frame and stay visible. */
+       button can sit outside the 850x450 frame and stay visible. */
     btn.style.left=nl+"px";
     btn.style.top=nt+"px";
     btn.style.bottom="auto";
@@ -1012,11 +1012,11 @@ function applyLayout(){
   document.body.classList.toggle("flip",flipLand);
   /* Mobile: stage size = exact viewport size (rotated when portrait),
      so UI fills edge-to-edge with no letterbox margins.
-     PC (large landscape): v15 style — fixed 844x390 centered, scale cap 1. */
+     PC (large landscape): v15 style — fixed 850x450 centered, scale cap 1. */
   var fit=1,stage=$("stage"),isPC=!portrait&&vw>900&&vh>430;
   if(isPC){
-    stage.style.width="844px";stage.style.height="390px";
-    fit=Math.min(1,vw/844,vh/390);
+    stage.style.width="850px";stage.style.height="450px";
+    fit=Math.min(1,vw/850,vh/450);
   }else if(forceLand&&portrait){
     stage.style.width=vh+"px";stage.style.height=vw+"px";fit=1;
   }else{
@@ -1026,7 +1026,7 @@ function applyLayout(){
   window.__nullxIsPC=isPC;
   document.documentElement.style.setProperty("--fit",fit);
   /* editor font sized so ~14 lines show at any stage height (mobile) */
-  var stageH=isPC?390:(forceLand&&portrait?vw:vh);
+  var stageH=isPC?450:(forceLand&&portrait?vw:vh);
   var cf=Math.max(9,Math.min(13,(stageH-132)/(14*1.55)));
   document.documentElement.style.setProperty("--codefont",cf.toFixed(2)+"px");
   document.body.dataset.fit=fit.toFixed(3);
