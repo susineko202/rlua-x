@@ -214,6 +214,7 @@ body.desktop .card{height:130px;min-height:130px}
 .cardbtns{position:relative;z-index:1;margin-top:auto;display:flex}
 .cardbtns .btn{flex:1;min-height:32px;padding:0 8px;font-size:12px;border-radius:5px}
 .empty{display:none;text-align:center;color:var(--dim);padding:36px 0;font-size:14px}
+.hubmore{display:none;width:100%;min-height:40px;margin-top:10px;border-radius:5px}
 /* script hub load modal */
 .modalwrap{position:absolute;inset:0;z-index:40;display:none;place-items:center;background:rgba(0,0,0,.55);padding:14px}
 .modalwrap.show{display:grid}
@@ -411,9 +412,9 @@ body:not(.pc) .keyright h2{font-size:26px;margin-bottom:18px}
 
 /* ================= loading screen (before key / UI) ================= */
 @font-face{font-family:"NullXPct";src:url(data:font/woff2;base64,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) format("woff2");font-weight:400;font-style:normal;font-display:swap}
-.loadgate{position:absolute;inset:0;z-index:200;display:grid;place-items:center;background:#050508;transition:opacity .35s}
+.loadgate{position:absolute;inset:0;z-index:200;display:grid;place-items:center;background:transparent;transition:opacity .35s}
 .loadgate.hide{opacity:0;pointer-events:none}
-.loadcard{position:relative;width:min(720px,94%);height:min(362px,88%);border-radius:14px;overflow:hidden;
+.loadcard{position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;
   border:1px solid rgba(212,175,55,.38);background:#101018;box-shadow:0 30px 80px rgba(0,0,0,.72),0 0 64px rgba(212,175,55,.18);
   padding:26px 32px 28px;display:flex;flex-direction:column}
 .loadcard::before{content:"";position:absolute;inset:0;background-image:var(--keybg,none);
@@ -543,6 +544,7 @@ body:not(.pc) .loadpct{font-size:28px}
             <input class="search" id="hubSearch" type="search" placeholder="Search scripts / game…" aria-label="Search scripts">
             <div class="hubstatus" id="hubStatus">ScriptBlox 読み込み中…</div>
             <div class="hublist" id="hubGrid"></div>
+            <button class="btn hubmore" id="hubMore">もっと見る</button>
             <div class="empty" id="hubEmpty">見つからんかった</div>
           </div>
         </section>
@@ -656,9 +658,7 @@ body:not(.pc) .loadpct{font-size:28px}
         <button class="btn execute" id="hubExec">▶ 実行</button>
         <button class="btn" id="hubSave">Save</button>
         <button class="btn" id="hubCopyScript">スクリプトコピー</button>
-        <button class="btn" id="hubCopySource">ソースコードコピー</button>
       </div>
-      <div class="modalnote" id="hubModalNote">難読化されてるからソースコードコピーは無し</div>
     </div>
   </div>
   <div class="modalwrap" id="homeSaveModal" role="dialog" aria-modal="true" aria-labelledby="homeSaveTitle">
@@ -1114,7 +1114,7 @@ var GAME_THUMBS={
 };
 var hubGrid=$("hubGrid");
 var hubStatus=$("hubStatus");
-var sbDefault=null,sbSeq=0,sbTimer=null;
+var sbDefault=null,sbSeq=0,sbTimer=null,sbPage=1,sbQuery="",sbList=[],sbLoading=false,sbHasMore=false;
 function hubCard(s){
   var card=document.createElement("article");card.className="card";
   card.dataset.search=((s.name||"")+" "+(s.game||"")+" "+(s.tag||"")).toLowerCase();
@@ -1136,6 +1136,7 @@ function renderHub(pinned,sb){
   pinned.forEach(function(s){hubGrid.appendChild(hubCard(s))});
   (sb||[]).forEach(function(s){hubGrid.appendChild(hubCard(s))});
   $("hubEmpty").style.display=(pinned.length+(sb||[]).length)?"none":"block";
+  var more=$("hubMore");if(more){more.style.display=sbHasMore?"block":"none";more.disabled=sbLoading;more.textContent=sbLoading?"読み込み中…":"もっと見る"}
 }
 function pinnedMatch(q){
   if(!q)return SCRIPTS.slice();
@@ -1176,38 +1177,46 @@ function sbFetch(path){
     }).then(function(j){
       var list=j&&j.result&&j.result.scripts;
       if(!Array.isArray(list))throw new Error("bad response");
-      return list.map(sbNormalize).filter(function(x){return x.code});
+      return {list:list.map(sbNormalize).filter(function(x){return x.code}),raw:list.length};
     }).catch(function(e){if(to)clearTimeout(to);return attempt(i+1)});
   }
   return attempt(0);
 }
-function loadScriptBlox(q){
-  var seq=++sbSeq;
-  if(!q&&sbDefault){renderHub(SCRIPTS,sbDefault);
-    hubStatus.textContent="ScriptBlox "+sbDefault.length+"件";return}
-  hubStatus.textContent="ScriptBlox 読み込み中…";
-  renderHub(pinnedMatch(q),[]);
-  var path=q?"/api/script/search?q="+encodeURIComponent(q)+"&page=1&max=20&mode=free&strict=false&sortBy=views&order=desc"
-            :"/api/script/fetch?page=1&max=20&mode=free&sortBy=views&order=desc";
-  sbFetch(path).then(function(list){
-    if(seq!==sbSeq)return;
-    if(!q)sbDefault=list;
-    renderHub(pinnedMatch(q),list);
-    hubStatus.textContent="ScriptBlox "+list.length+"件"+(q?"（ゲーム名でも検索）":"");
-    log("[Null X] ScriptBlox loaded: "+list.length+" scripts","ok");
-  }).catch(function(){
-    if(seq!==sbSeq)return;
+function loadScriptBlox(q,append){
+  if(sbLoading&&append)return;
+  if(!append){sbPage=1;sbQuery=q||"";sbList=[];sbHasMore=false;
+    if(!q&&sbDefault){sbList=sbDefault.slice();sbHasMore=sbList.length>=20;renderHub(SCRIPTS,sbList);
+      hubStatus.textContent="ScriptBlox "+sbList.length+"件";return}
     renderHub(pinnedMatch(q),[]);
-    hubStatus.textContent="ScriptBloxに繋がらんかった（自分のスクリプトだけ表示）";
+  }
+  var seq=++sbSeq;sbLoading=true;renderHub(pinnedMatch(sbQuery),sbList);
+  hubStatus.textContent="ScriptBlox 読み込み中…";
+  var path=sbQuery?"/api/script/search?q="+encodeURIComponent(sbQuery)+"&page="+sbPage+"&max=20&mode=free&strict=false&sortBy=views&order=desc"
+            :"/api/script/fetch?page="+sbPage+"&max=20&mode=free&sortBy=views&order=desc";
+  sbFetch(path).then(function(res){
+    if(seq!==sbSeq)return;sbLoading=false;
+    var seen={};sbList.forEach(function(x){seen[x.name+"|"+x.file]=1});
+    res.list.forEach(function(x){if(!seen[x.name+"|"+x.file])sbList.push(x)});
+    sbHasMore=res.raw>=20;sbPage++;
+    if(!sbQuery)sbDefault=sbList.slice();
+    renderHub(pinnedMatch(sbQuery),sbList);
+    hubStatus.textContent="ScriptBlox "+sbList.length+"件"+(sbQuery?"（ゲーム名でも検索）":"")+(sbHasMore?"・下で追加読み込み":"");
+    log("[Null X] ScriptBlox loaded: "+sbList.length+" scripts","ok");
+  }).catch(function(){
+    if(seq!==sbSeq)return;sbLoading=false;sbHasMore=false;
+    renderHub(pinnedMatch(sbQuery),sbList);
+    hubStatus.textContent=sbList.length?"ScriptBlox "+sbList.length+"件（追加読み込み失敗）":"ScriptBloxに繋がらんかった（自分のスクリプトだけ表示）";
     log("[Null X] ScriptBlox fetch failed","warn");
   });
 }
+$("hubMore").addEventListener("click",function(){if(sbHasMore)loadScriptBlox(sbQuery,true)});
+(function(){var sc=document.querySelector("#panel-hub .scroll");if(sc)sc.addEventListener("scroll",function(){
+  if(sbHasMore&&!sbLoading&&sc.scrollTop+sc.clientHeight>=sc.scrollHeight-240)loadScriptBlox(sbQuery,true);
+})})();
 var hubModalScript=null;
 function openHubModal(s){
   hubModalScript=s;
   $("hubModalTitle").textContent=s.name;
-  $("hubCopySource").style.display=s.obfuscated?"none":"";
-  $("hubModalNote").style.display=s.obfuscated?"block":"none";
   $("hubModal").classList.add("show");
 }
 function closeHubModal(){$("hubModal").classList.remove("show");hubModalScript=null}
@@ -1231,13 +1240,6 @@ $("hubCopyScript").addEventListener("click",function(){
   copyText(snippet(s),function(ok){
     log("[Null X] Script copied: "+s.name,ok?"ok":"err");
     toast(ok?"スクリプトをコピーした":"コピーできんかった");
-  });
-});
-$("hubCopySource").addEventListener("click",function(){
-  var s=hubModalScript;if(!s||s.obfuscated||!s.source)return;
-  copyText(s.source,function(ok){
-    log("[Null X] Source copied: "+s.name,ok?"ok":"err");
-    toast(ok?"ソースコードをコピーした":"コピーできんかった");
   });
 });
 $("hubSearch").addEventListener("input",function(){
