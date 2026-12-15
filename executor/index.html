@@ -242,8 +242,6 @@ body.desktop .card{height:130px;min-height:130px}
 .savedbtns .btn{min-height:32px;padding:0 11px;font-size:11.5px}
 .favbtn{flex:none;width:36px;height:36px;border-radius:5px;border:1px solid var(--line);background:rgba(12,12,16,.50);color:var(--dim);font-size:18px;line-height:1;display:grid;place-items:center}
 .favbtn.on{color:#ffd84d;border-color:rgba(255,216,77,.55);background:rgba(255,216,77,.12)}
-.favfilter{flex:none;min-height:44px;padding:0 14px;border-radius:5px;border:1px solid var(--line2);background:rgba(12,12,16,.50);color:var(--sub);font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
-.favfilter.on{color:#ffd84d;border-color:rgba(255,216,77,.55);background:rgba(255,216,77,.12)}
 .homesearchrow{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}
 .homesearchrow .search{flex:1;min-width:0;margin-bottom:0}
 .homesavebtn{flex:none;min-height:44px;padding:0 18px;border-radius:5px;border:1px solid transparent;
@@ -403,7 +401,6 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
           <div class="scroll">
             <div class="homesearchrow">
               <input class="search" id="savedSearch" type="search" placeholder="保存したスクリプトを検索…" aria-label="保存したスクリプトを検索">
-              <button class="favfilter" id="btnFavFilter" aria-pressed="false" aria-label="お気に入りのみ表示">★ お気に入り</button>
               <button class="homesavebtn" id="btnHomeSaveOpen" aria-label="スクリプトを保存">＋ 保存</button>
             </div>
             <div class="savedlist" id="savedList"></div>
@@ -818,7 +815,7 @@ $("fileInput").addEventListener("change",function(){
   reader.readAsText(f);this.value="";
 });
 /* ---------- home / saved scripts (Delta-style) ---------- */
-var SAVED_KEY="nullx-saved-scripts",favOnly=false;
+var SAVED_KEY="nullx-saved-scripts";
 function loadSaved(){
   try{var v=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}
 }
@@ -831,7 +828,6 @@ function renderSaved(){
   var all=loadSaved(),wrap=$("savedList");
   var q=($("savedSearch").value||"").trim().toLowerCase();
   var list=all.filter(function(item){
-    if(favOnly&&!item.fav)return false;
     return !q||(String(item.name||"")+" "+String(item.code||"")).toLowerCase().indexOf(q)!==-1;
   });
   list=list.slice().sort(function(a,b){
@@ -839,7 +835,7 @@ function renderSaved(){
     return (b.savedAt||0)-(a.savedAt||0);
   });
   wrap.innerHTML="";
-  $("savedEmpty").innerHTML=favOnly&&!q?"お気に入りがまだ無い<br>★を押したら、ここに出るで":all.length&&(q||favOnly)?"見つからんかった<br>検索の文字を変えてみて":"まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで";
+  $("savedEmpty").innerHTML=all.length&&q?"見つからんかった<br>検索の文字を変えてみて":"まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで";
   $("savedEmpty").style.display=list.length?"none":"block";
   list.forEach(function(item){
     var lines=String(item.code||"").split("\n").length;
@@ -883,12 +879,6 @@ $("btnSave").addEventListener("click",function(){
   log("[Null X] Saved "+name+" to Home","ok");toast(name+" をHomeに保存した");
 });
 $("savedSearch").addEventListener("input",renderSaved);
-$("btnFavFilter").addEventListener("click",function(){
-  favOnly=!favOnly;
-  this.classList.toggle("on",favOnly);
-  this.setAttribute("aria-pressed",favOnly?"true":"false");
-  renderSaved();
-});
 renderSaved();
 function openHomeSaveModal(){
   $("homeSaveModal").classList.add("show");
