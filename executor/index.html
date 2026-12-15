@@ -800,10 +800,10 @@ SCRIPTS.forEach(function(s,i){
   var card=document.createElement("article");card.className="card";
   card.dataset.search=(s.name+" "+s.tag+" "+s.desc).toLowerCase();
   card.innerHTML=
-    '<div class="cardmain"><h3></h3><p></p></div>'+
+    '<div class="cardmain"><h3></h3><span class="tag"></span></div>'+
     '<div class="cardbtns"><button class="btn load">Load</button></div>';
   card.querySelector("h3").textContent=s.name;
-  card.querySelector("p").textContent=s.desc;
+  card.querySelector(".tag").textContent=s.tag;
   card.querySelector(".load").addEventListener("click",function(){openHubModal(s)});
   hubGrid.appendChild(card);
 });
