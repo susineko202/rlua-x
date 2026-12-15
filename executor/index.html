@@ -19,7 +19,8 @@
 }
 html,body{height:100%}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:#0b0b10;color:var(--text);font-family:var(--sans);overflow:hidden}
+body{margin:0;background:#0b0b10;color:var(--text);font-family:var(--sans);overflow:hidden;overscroll-behavior:none}
+body.floatdragging{touch-action:none}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 button:active{transform:scale(.96)}
@@ -634,17 +635,14 @@ $("btnClose").addEventListener("click",function(){
 });
 (function(){
   var btn=$("btnReopen"),stage=$("stage"),drag=null,suppressClick=false;
-  btn.addEventListener("pointerdown",function(e){
-    var r=btn.getBoundingClientRect(),sr=stage.getBoundingClientRect();
-    drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,
-      left:btn.offsetLeft,top:btn.offsetTop,moved:false};
-    btn.setPointerCapture(e.pointerId);
+  function startDrag(id,x,y){
+    drag={id:id,sx:x,sy:y,left:btn.offsetLeft,top:btn.offsetTop,moved:false};
     btn.classList.add("dragging");
-    e.preventDefault();
-  });
-  btn.addEventListener("pointermove",function(e){
-    if(!drag||e.pointerId!==drag.id)return;
-    var dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+    document.body.classList.add("floatdragging");
+  }
+  function moveDrag(id,x,y){
+    if(!drag||id!==drag.id)return;
+    var dx=x-drag.sx,dy=y-drag.sy;
     if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
     if(!drag.moved)return;
     var lx=dx,ly=dy;
@@ -659,16 +657,54 @@ $("btnClose").addEventListener("click",function(){
     btn.style.left=Math.max(minL,Math.min(maxL,drag.left+lx))+"px";
     btn.style.top=Math.max(minT,Math.min(maxT,drag.top+ly))+"px";
     btn.style.bottom="auto";
-  });
-  function endDrag(e){
-    if(!drag||e.pointerId!==drag.id)return;
+  }
+  function endDrag(id){
+    if(!drag||id!==drag.id)return;
     suppressClick=drag.moved;
     drag=null;
     btn.classList.remove("dragging");
-    if(suppressClick)setTimeout(function(){suppressClick=false},80);
+    document.body.classList.remove("floatdragging");
+    if(suppressClick)setTimeout(function(){suppressClick=false},120);
   }
-  btn.addEventListener("pointerup",endDrag);
-  btn.addEventListener("pointercancel",endDrag);
+  btn.addEventListener("pointerdown",function(e){
+    startDrag(e.pointerId,e.clientX,e.clientY);
+    try{btn.setPointerCapture(e.pointerId)}catch(err){}
+    e.preventDefault();
+  });
+  /* Listen on window, not just the button: iOS Safari can drop pointer
+     capture on the rotated stage, which froze the drag midway. */
+  window.addEventListener("pointermove",function(e){
+    if(!drag||e.pointerId!==drag.id)return;
+    moveDrag(e.pointerId,e.clientX,e.clientY);
+    e.preventDefault();
+  },{passive:false});
+  window.addEventListener("pointerup",function(e){endDrag(e.pointerId)});
+  window.addEventListener("pointercancel",function(e){endDrag(e.pointerId)});
+  /* Touch fallback for older iOS where pointer events stop at the edge */
+  btn.addEventListener("touchstart",function(e){
+    var t=e.changedTouches[0];
+    if(drag){drag.touchId="touch"+t.identifier;return}
+    startDrag("touch"+t.identifier,t.clientX,t.clientY);
+    e.preventDefault();
+  },{passive:false});
+  window.addEventListener("touchmove",function(e){
+    if(!drag)return;
+    for(var i=0;i<e.changedTouches.length;i++){
+      var t=e.changedTouches[i];
+      if("touch"+t.identifier===drag.id||"touch"+t.identifier===drag.touchId)
+        moveDrag(drag.id,t.clientX,t.clientY);
+    }
+    e.preventDefault();
+  },{passive:false});
+  function endTouch(e){
+    if(!drag)return;
+    for(var i=0;i<e.changedTouches.length;i++){
+      var tid="touch"+e.changedTouches[i].identifier;
+      if(tid===drag.id||tid===drag.touchId)endDrag(drag.id);
+    }
+  }
+  window.addEventListener("touchend",endTouch);
+  window.addEventListener("touchcancel",endTouch);
   btn.addEventListener("click",function(){
     if(suppressClick)return;
     openFromFloat();
