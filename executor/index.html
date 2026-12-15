@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>LOXD Executor</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#08080a;--panel:#121217;--panel2:#1a1a21;--panel3:#22222b;
+  --line:#26262f;--line2:#33333f;
+  --text:#f5f5f7;--sub:#9b9ba8;--dim:#62626f;
+  --accent:#ffffff;--accent-text:#000;
+  --green:#30d158;--amber:#ffd60a;--red:#ff453a;--blue:#64d2ff;--violet:#bf5af2;
+  --radius:16px;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Noto Sans JP",sans-serif;
+}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+  overflow:hidden;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:active{transform:scale(.97)}
+.app{height:100%;max-width:980px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  flex:none;display:flex;align-items:center;gap:12px;
+  padding:14px 16px 12px;border-bottom:1px solid var(--line);
+  background:rgba(10,10,13,.92);
+}
+.logo{
+  width:44px;height:44px;flex:none;border-radius:13px;background:#fff;color:#000;
+  display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:17px;letter-spacing:-1px;
+}
+.titlebox{flex:1;min-width:0}
+.titlebox h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.2px;line-height:1.15;white-space:nowrap}
+.titlebox p{margin:2px 0 0;font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{
+  flex:none;display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;
+  background:var(--panel2);border:1px solid var(--line);font-size:12px;font-weight:700;
+}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(255,214,10,.14)}
+.status.ready .dot{background:var(--green);box-shadow:0 0 0 4px rgba(48,209,88,.14)}
+
+/* ---------- Panels ---------- */
+.panels{flex:1;min-height:0;position:relative}
+.panel{position:absolute;inset:0;display:none;flex-direction:column;min-height:0}
+.panel.active{display:flex}
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px}
+
+/* ---------- Editor ---------- */
+.filebar{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px 0}
+.filetab{
+  display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:11px 11px 0 0;
+  background:var(--panel);border:1px solid var(--line);border-bottom:0;
+  font-family:var(--mono);font-size:13px;font-weight:600;
+}
+.filetab .fdot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.filebar .spacer{flex:1}
+.chip{font-size:11px;font-weight:700;color:var(--sub);background:var(--panel2);border:1px solid var(--line);padding:6px 10px;border-radius:999px}
+.editorwrap{
+  flex:1;min-height:180px;margin:0 12px;background:var(--panel);
+  border:1px solid var(--line);border-radius:0 14px 14px 14px;overflow:hidden;display:flex;
+}
+.gutter{
+  flex:none;width:46px;padding:14px 10px 14px 0;text-align:right;overflow:hidden;
+  font-family:var(--mono);font-size:13.5px;line-height:1.65;color:var(--dim);
+  border-right:1px solid var(--line);user-select:none;background:rgba(255,255,255,.015);
+}
+.gutter div{height:calc(13.5px*1.65)}
+.codearea{position:relative;flex:1;min-width:0}
+.codearea pre,.codearea textarea{
+  position:absolute;inset:0;margin:0;padding:14px 16px;
+  font-family:var(--mono);font-size:13.5px;line-height:1.65;letter-spacing:0;
+  white-space:pre;overflow:auto;tab-size:4;
+}
+.codearea pre{pointer-events:none;color:#e8e8ee}
+.codearea textarea{
+  background:transparent;color:transparent;caret-color:#fff;border:0;outline:0;resize:none;
+  -webkit-text-fill-color:transparent;
+}
+.codearea textarea::selection{background:rgba(100,210,255,.28)}
+.wrap-on pre,.wrap-on textarea{white-space:pre-wrap;word-break:break-word}
+.tok-kw{color:#ff7ab6;font-weight:600}
+.tok-str{color:#ffd479}
+.tok-num{color:#7ee0a3}
+.tok-com{color:#6e6e7e;font-style:italic}
+.tok-bi{color:#64d2ff}
+.tok-fn{color:#c9a7ff}
+
+.actions{flex:none;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:9px;padding:12px}
+.btn{
+  min-height:50px;border-radius:14px;background:var(--panel2);border:1px solid var(--line2);
+  font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;
+}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.execute{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-size:15px}
+.btn.execute svg{fill:currentColor}
+.miniconsole{
+  flex:none;margin:0 12px 12px;background:#0d0d11;border:1px solid var(--line);border-radius:14px;
+  padding:10px 13px;font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--sub);
+  max-height:92px;overflow:hidden;
+}
+.miniconsole b{color:var(--text);font-family:var(--sans);font-size:11px;letter-spacing:.08em}
+.miniconsole .lines{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Hub ---------- */
+.search{
+  width:100%;min-height:48px;border-radius:14px;border:1px solid var(--line);
+  background:var(--panel);padding:0 16px;font-size:15px;outline:0;margin-bottom:14px;
+}
+.search:focus{border-color:var(--line2)}
+.search::placeholder{color:var(--dim)}
+.hubgrid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.hubgrid{grid-template-columns:1fr 1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.cardhead{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.avatar{
+  width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;
+  font-family:var(--mono);font-weight:800;font-size:15px;color:#000;background:#fff;
+}
+.avatar.dark{background:var(--panel3);color:#fff;border:1px solid var(--line2)}
+.card h3{margin:0;font-size:16px;line-height:1.25}
+.tag{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--sub);background:var(--panel3);padding:3px 8px;border-radius:999px}
+.card p{margin:0 0 14px;font-size:13px;line-height:1.55;color:var(--sub);min-height:40px}
+.cardbtns{display:grid;grid-template-columns:1.4fr 1fr;gap:9px}
+.cardbtns .btn{min-height:46px}
+.empty{display:none;text-align:center;color:var(--dim);padding:40px 0;font-size:14px}
+
+/* ---------- Console ---------- */
+.consolebar{flex:none;display:flex;align-items:center;gap:9px;padding:12px 16px 0}
+.consolebar h2{margin:0;font-size:16px;flex:1}
+.smallbtn{min-height:40px;padding:0 14px;border-radius:11px;background:var(--panel2);border:1px solid var(--line2);font-size:13px;font-weight:700}
+.log{
+  flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  margin:12px 16px 16px;background:#0b0b0f;border:1px solid var(--line);border-radius:16px;
+  padding:14px;font-family:var(--mono);font-size:12.5px;line-height:1.75;
+}
+.log .row{display:flex;gap:9px;word-break:break-word}
+.log .time{color:var(--dim);flex:none}
+.log .info{color:#d7d7df}.log .ok{color:var(--green)}.log .warn{color:var(--amber)}.log .err{color:var(--red)}.log .out{color:var(--blue)}
+
+/* ---------- Settings ---------- */
+.group{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px}
+.group h2{margin:0;padding:15px 16px 5px;font-size:13px;letter-spacing:.07em;color:var(--sub);text-transform:uppercase}
+.rowitem{display:flex;align-items:center;gap:12px;padding:13px 16px;min-height:60px}
+.rowitem+.rowitem{border-top:1px solid var(--line)}
+.rowitem .txt{flex:1;min-width:0}
+.rowitem .txt b{display:block;font-size:15px;font-weight:650}
+.rowitem .txt span{display:block;margin-top:2px;font-size:12.5px;color:var(--sub);line-height:1.45}
+.switch{flex:none;width:56px;height:36px;border-radius:999px;background:var(--panel3);border:1px solid var(--line2);position:relative;padding:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#8e8e9a;transition:.18s}
+.switch[aria-checked="true"]{background:var(--green);border-color:var(--green)}
+.switch[aria-checked="true"]::after{left:23px;background:#fff}
+input[type=range]{width:150px;accent-color:#fff;height:36px}
+.swatches{display:flex;gap:10px}
+.swatch{width:40px;height:40px;border-radius:50%;border:2px solid transparent;padding:0}
+.swatch.sel{border-color:#fff;box-shadow:0 0 0 3px var(--panel),0 0 0 5px #fff}
+.about{font-size:13px;line-height:1.65;color:var(--sub);padding:6px 16px 16px}
+.about b{color:var(--text)}
+
+/* ---------- Bottom tabs ---------- */
+.tabbar{
+  flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  padding:8px 10px 10px;border-top:1px solid var(--line);background:rgba(12,12,16,.97);
+}
+.tab{
+  min-height:56px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--dim);font-size:11px;font-weight:700;position:relative;
+}
+.tab svg{width:23px;height:23px}
+.tab.active{background:var(--panel2);color:#fff}
+.badge{
+  position:absolute;top:5px;right:calc(50% - 24px);min-width:18px;height:18px;padding:0 5px;
+  border-radius:999px;background:var(--red);color:#fff;font-size:10.5px;font-weight:800;
+  display:none;place-items:center;
+}
+.badge.show{display:grid}
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:.22s;z-index:50;
+  background:#fff;color:#000;font-size:13.5px;font-weight:750;padding:12px 18px;border-radius:999px;
+  box-shadow:0 12px 34px rgba(0,0,0,.5);max-width:88vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- PC layout + forced landscape ---------- */
+.landbtn{flex:none;min-height:40px;padding:0 13px;border-radius:999px;background:var(--panel2);border:1px solid var(--line2);font-size:12.5px;font-weight:750;white-space:nowrap}
+.landbtn[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.flipbtn{flex:none;width:40px;height:40px;border-radius:999px;background:var(--panel2);border:1px solid var(--line2);font-size:16px;font-weight:800;display:none}
+body.rotated .flipbtn{display:block}
+.rotatehint{display:none;position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:#fff;color:#000;font-size:13px;font-weight:800;padding:10px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .4s}
+body.rotated .rotatehint{display:block}
+body.rotated.hint-done .rotatehint{opacity:0}
+/* forced rotation: viewport stays portrait in WebView, rotate whole UI 90deg */
+body.rotated .app{
+  position:fixed;top:50%;left:50%;
+  width:100vh;width:100dvh;height:100vw;height:100dvw;
+  max-width:none;margin:0;
+  transform:translate(-50%,-50%) rotate(90deg);
+  transform-origin:center center;
+}
+body.rotated.flip .app{transform:translate(-50%,-50%) rotate(-90deg)}
+/* PC-type layout (left sidebar / wide editor / right actions) */
+body.pc .app{max-width:none;display:grid;grid-template-columns:84px 1fr;grid-template-rows:52px 1fr;grid-template-areas:"top top" "side main"}
+body.pc .topbar{grid-area:top;padding:6px 14px}
+body.pc .logo{width:36px;height:36px;border-radius:10px;font-size:14px}
+body.pc .titlebox h1{font-size:16px}
+body.pc .titlebox p{display:none}
+body.pc .status{padding:6px 11px}
+body.pc .panels{grid-area:main;min-width:0;min-height:0}
+body.pc .tabbar{grid-area:side;display:flex;flex-direction:column;gap:6px;padding:10px 8px;border-top:0;border-right:1px solid var(--line)}
+body.pc .tab{flex:1;min-height:0;font-size:10.5px;border-radius:13px}
+body.pc .tab svg{width:22px;height:22px}
+body.pc .badge{top:8px;right:8px}
+body.pc #panel-editor.active{display:grid;grid-template-columns:1fr 148px;grid-template-rows:auto 1fr auto;grid-template-areas:"file file" "code acts" "mini mini"}
+body.pc #panel-editor .filebar{grid-area:file;padding-top:8px}
+body.pc #panel-editor .editorwrap{grid-area:code;min-height:0;margin-right:0}
+body.pc #panel-editor .actions{grid-area:acts;display:flex;flex-direction:column;gap:9px;padding:0 12px 0 10px}
+body.pc #panel-editor .actions .btn{flex:1;min-height:44px}
+body.pc #panel-editor .miniconsole{grid-area:mini;margin-top:10px;max-height:58px}
+body.pc .hubgrid{grid-template-columns:repeat(3,1fr)}
+body.pc #panel-settings .scroll{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start}
+body.pc #panel-settings .group{margin-bottom:0}
+body.pc .scroll{padding:12px 16px}
+body.pc .toast{bottom:24px}
+body.pc .card p{min-height:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="logo" aria-hidden="true">&lt;/&gt;</div>
+    <div class="titlebox">
+      <h1>LOXD Executor</h1>
+      <p>v1.0 · UI Preview</p>
+    </div>
+    <button class="flipbtn" id="btnFlip" aria-label="回転方向を反転">⇄</button>
+    <button class="landbtn" id="btnLandscape" aria-pressed="true" aria-label="横画面 ON/OFF">横画面 ON</button>
+    <div class="status" id="statusPill"><span class="dot"></span><span id="statusText">Not Injected</span></div>
+  </header>
+
+  <main class="panels">
+
+    <!-- Editor -->
+    <section class="panel active" id="panel-editor" aria-label="Editor">
+      <div class="filebar">
+        <div class="filetab"><span class="fdot"></span><span id="fileName">main.lua</span></div>
+        <div class="spacer"></div>
+        <span class="chip">Luau</span>
+        <span class="chip" id="lineChip">1 lines</span>
+      </div>
+      <div class="editorwrap" id="editorWrap">
+        <div class="gutter" id="gutter" aria-hidden="true"><div>1</div></div>
+        <div class="codearea">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Luau code editor"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn execute" id="btnExecute">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Execute
+        </button>
+        <button class="btn" id="btnClear">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg>Clear
+        </button>
+        <button class="btn" id="btnOpen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open
+        </button>
+        <button class="btn" id="btnSave">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>Save
+        </button>
+      </div>
+      <input type="file" id="fileInput" accept=".lua,.luau,.txt,text/plain" hidden>
+      <div class="miniconsole" id="miniConsole" role="button" tabindex="0" aria-label="Open console">
+        <b>CONSOLE</b>
+        <div class="lines" id="miniLines">[LOXD] UI preview — injection not connected</div>
+      </div>
+    </section>
+
+    <!-- Script Hub -->
+    <section class="panel" id="panel-hub" aria-label="Script Hub">
+      <div class="scroll">
+        <input class="search" id="hubSearch" type="search" placeholder="Search scripts…" aria-label="Search scripts">
+        <div class="hubgrid" id="hubGrid"></div>
+        <div class="empty" id="hubEmpty">見つからんかった</div>
+      </div>
+    </section>
+
+    <!-- Console -->
+    <section class="panel" id="panel-console" aria-label="Console">
+      <div class="consolebar">
+        <h2>Console</h2>
+        <button class="smallbtn" id="btnCopyLog">Copy</button>
+        <button class="smallbtn" id="btnClearLog">Clear</button>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </section>
+
+    <!-- Settings -->
+    <section class="panel" id="panel-settings" aria-label="Settings">
+      <div class="scroll">
+        <div class="group">
+          <h2>Executor</h2>
+          <div class="rowitem"><div class="txt"><b>Auto Execute</b><span>起動時に自動で実行する（UIのみ）</span></div>
+            <button class="switch" role="switch" aria-checked="false" data-setting="Auto Execute" aria-label="Auto Execute"></button></div>
+          <div class="rowitem"><div class="txt"><b>Anti AFK</b><span>放置キックを防ぐ（UIのみ）</span></div>
+            <button class="switch" role="switch" aria-checked="true" data-setting="Anti AFK" aria-label="Anti AFK"></button></div>
+          <div class="rowitem"><div class="txt"><b>FPS Unlocker</b><span>フレームレート制限を解除（UIのみ）</span></div>
+            <button class="switch" role="switch" aria-checked="false" data-setting="FPS Unlocker" aria-label="FPS Unlocker"></button></div>
+          <div class="rowitem"><div class="txt"><b>Top Most</b><span>常に最前面に表示（UIのみ）</span></div>
+            <button class="switch" role="switch" aria-checked="false" data-setting="Top Most" aria-label="Top Most"></button></div>
+        </div>
+
+        <div class="group">
+          <h2>Editor</h2>
+          <div class="rowitem"><div class="txt"><b>Word Wrap</b><span>長い行を折り返す</span></div>
+            <button class="switch" role="switch" aria-checked="false" id="wrapSwitch" aria-label="Word Wrap"></button></div>
+          <div class="rowitem"><div class="txt"><b>Line Numbers</b><span>行番号を表示する</span></div>
+            <button class="switch" role="switch" aria-checked="true" id="gutterSwitch" aria-label="Line Numbers"></button></div>
+          <div class="rowitem"><div class="txt"><b>Font Size</b><span id="fontSizeLabel">13.5 px</span></div>
+            <input type="range" id="fontSize" min="11" max="18" step="0.5" value="13.5" aria-label="Font size"></div>
+        </div>
+
+        <div class="group">
+          <h2>Accent</h2>
+          <div class="rowitem"><div class="txt"><b>Execute Button</b><span>ボタンの色</span></div>
+            <div class="swatches" id="swatches">
+              <button class="swatch sel" data-accent="#ffffff" data-text="#000000" style="background:#ffffff" aria-label="White"></button>
+              <button class="swatch" data-accent="#30d158" data-text="#000000" style="background:#30d158" aria-label="Green"></button>
+              <button class="swatch" data-accent="#0a84ff" data-text="#ffffff" style="background:#0a84ff" aria-label="Blue"></button>
+              <button class="swatch" data-accent="#bf5af2" data-text="#ffffff" style="background:#bf5af2" aria-label="Purple"></button>
+            </div></div>
+        </div>
+
+        <div class="group">
+          <h2>About</h2>
+          <div class="about"><b>LOXD Executor v1.0</b><br>
+          これはUIプレビューやで。Robloxへの注入・実行はまだ繋がってない。Executeを押すとコンソールにシミュレーションのログが出るだけ。</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Tabs">
+    <button class="tab active" data-tab="editor">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg>Editor
+    </button>
+    <button class="tab" data-tab="hub">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Script Hub
+    </button>
+    <button class="tab" data-tab="console">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m5 0h5"/></svg>Console
+      <span class="badge" id="consoleBadge">0</span>
+    </button>
+    <button class="tab" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Settings
+    </button>
+  </nav>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<div class="rotatehint" id="rotateHint">📱 端末を横に回してな</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var codeEl=$("code"),hlEl=$("highlight"),gutterEl=$("gutter"),logEl=$("log");
+var currentTab="editor",unread=0,toastTimer=null;
+
+var DEFAULT_CODE=[
+'-- LOXD Executor',
+'local Players = game:GetService("Players")',
+'local player = Players.LocalPlayer',
+'',
+'print("Hello, " .. player.Name)',
+'',
+'local function onCharacterAdded(character)',
+'\tlocal humanoid = character:WaitForChild("Humanoid")',
+'\thumanoid.WalkSpeed = 32',
+'\thumanoid.JumpPower = 75',
+'end',
+'',
+'if player.Character then',
+'\tonCharacterAdded(player.Character)',
+'end',
+'player.CharacterAdded:Connect(onCharacterAdded)'
+].join("\n");
+
+/* ---------- toast ---------- */
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2200);
+}
+
+/* ---------- console ---------- */
+function now(){
+  var d=new Date(),p=function(n){return (n<10?"0":"")+n};
+  return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+}
+function log(msg,kind){
+  var row=document.createElement("div");row.className="row";
+  var time=document.createElement("span");time.className="time";time.textContent=now();
+  var body=document.createElement("span");body.className=kind||"info";body.textContent=msg;
+  row.appendChild(time);row.appendChild(body);logEl.appendChild(row);
+  logEl.scrollTop=logEl.scrollHeight;
+  $("miniLines").textContent=msg;
+  if(currentTab!=="console"){
+    unread++;var b=$("consoleBadge");b.textContent=unread>99?"99+":unread;b.classList.add("show");
+  }
+}
+
+/* ---------- syntax highlight ---------- */
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+var TOKEN=/--\[\[[\s\S]*?\]\]|--[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`|\b\d+(?:\.\d+)?\b|\b(?:local|function|end|if|then|else|elseif|for|while|do|return|break|continue|repeat|until|in|and|or|not|nil|true|false|type|export)\b|\b(?:game|workspace|script|print|warn|task|math|string|table|Instance|Vector3|CFrame|Color3|UDim2|Enum|loadstring|getgenv|pairs|ipairs|tostring|tonumber)\b|[A-Za-z_]\w*(?=\s*\()/g;
+function highlight(src){
+  var out="",last=0,m;
+  TOKEN.lastIndex=0;
+  while((m=TOKEN.exec(src))!==null){
+    out+=esc(src.slice(last,m.index));
+    var tok=m[0],cls="tok-fn";
+    if(tok.indexOf("--")===0)cls="tok-com";
+    else if(tok[0]==='"'||tok[0]==="'"||tok[0]==="`")cls="tok-str";
+    else if(/^\d/.test(tok))cls="tok-num";
+    else if(/^(local|function|end|if|then|else|elseif|for|while|do|return|break|continue|repeat|until|in|and|or|not|nil|true|false|type|export)$/.test(tok))cls="tok-kw";
+    else if(/^(game|workspace|script|print|warn|task|math|string|table|Instance|Vector3|CFrame|Color3|UDim2|Enum|loadstring|getgenv|pairs|ipairs|tostring|tonumber)$/.test(tok))cls="tok-bi";
+    out+='<span class="'+cls+'">'+esc(tok)+"</span>";
+    last=m.index+tok.length;
+    if(tok.length===0)TOKEN.lastIndex++;
+  }
+  out+=esc(src.slice(last));
+  return out+"\n";
+}
+function renderEditor(){
+  var src=codeEl.value;
+  hlEl.innerHTML=highlight(src);
+  var lines=src.split("\n").length;
+  $("lineChip").textContent=lines+(lines===1?" line":" lines");
+  var g="";
+  for(var i=1;i<=lines;i++)g+="<div>"+i+"</div>";
+  gutterEl.innerHTML=g;
+  syncScroll();
+}
+function syncScroll(){
+  hlEl.scrollTop=codeEl.scrollTop;hlEl.scrollLeft=codeEl.scrollLeft;
+  gutterEl.scrollTop=codeEl.scrollTop;
+}
+codeEl.addEventListener("input",renderEditor);
+codeEl.addEventListener("scroll",syncScroll);
+codeEl.addEventListener("keydown",function(e){
+  if(e.key==="Tab"){
+    e.preventDefault();
+    var s=codeEl.selectionStart,en=codeEl.selectionEnd;
+    codeEl.setRangeText("\t",s,en,"end");renderEditor();
+  }
+});
+
+/* ---------- tabs ---------- */
+function switchTab(name){
+  currentTab=name;
+  document.querySelectorAll(".tab").forEach(function(t){t.classList.toggle("active",t.dataset.tab===name)});
+  document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("active",p.id==="panel-"+name)});
+  if(name==="console"){unread=0;$("consoleBadge").classList.remove("show");logEl.scrollTop=logEl.scrollHeight}
+}
+document.querySelectorAll(".tab").forEach(function(t){
+  t.addEventListener("click",function(){switchTab(t.dataset.tab)});
+});
+$("miniConsole").addEventListener("click",function(){switchTab("console")});
+
+/* ---------- execute (simulated) ---------- */
+function simulateExecute(label){
+  var src=codeEl.value.trim();
+  if(!src){log("[LOXD] Nothing to execute — editor is empty","warn");toast("コードが空やで");return}
+  log("[LOXD] Executing "+(label||$("fileName").textContent)+" …","info");
+  setTimeout(function(){
+    var prints=[],re=/\b(print|warn)\s*\(\s*"([^"\n]*)"/g,m;
+    while((m=re.exec(src))!==null)prints.push(m);
+    prints.slice(0,8).forEach(function(p){
+      log(p[2]||"(empty)",p[1]==="warn"?"warn":"out");
+    });
+    log("[LOXD] Done (UI simulation — not injected into Roblox)","ok");
+  },260);
+}
+$("btnExecute").addEventListener("click",function(){simulateExecute()});
+$("btnClear").addEventListener("click",function(){
+  codeEl.value="";renderEditor();codeEl.focus();log("[LOXD] Editor cleared","info");toast("クリアした");
+});
+
+/* ---------- open / save ---------- */
+$("btnOpen").addEventListener("click",function(){$("fileInput").click()});
+$("fileInput").addEventListener("change",function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    codeEl.value=String(reader.result||"");
+    $("fileName").textContent=f.name;renderEditor();
+    log("[LOXD] Opened "+f.name,"ok");toast(f.name+" を開いた");
+  };
+  reader.onerror=function(){log("[LOXD] Failed to open file","err");toast("開けんかった")};
+  reader.readAsText(f);this.value="";
+});
+$("btnSave").addEventListener("click",function(){
+  var name=$("fileName").textContent||"main.lua";
+  var blob=new Blob([codeEl.value],{type:"text/plain;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
+  log("[LOXD] Saved "+name,"ok");toast(name+" を保存した");
+});
+
+/* ---------- script hub ---------- */
+var SCRIPTS=[
+ {name:"LOXD HUB Private",tag:"FTAP · PRIVATE",mark:"LX",desc:"FTAP用メインハブ。Grab・Kill・Visuals全部入り。",file:"loxd_private.lua"},
+ {name:"LOXD HUB Free",tag:"FTAP · FREE",mark:"LX",desc:"キー認証ありの無料版。基本機能はこちら。",file:"loxd_free.lua"},
+ {name:"Naw Private",tag:"VIOLENCE DISTRICT",mark:"NW",desc:"暴力地区用。Auto Parry・ESP・Emote Wheel入り。",file:"naw_private.lua"},
+ {name:"Grabkick",tag:"FTAP · XOCU ALIGN",mark:"GK",desc:"掴んで固定して蹴り飛ばす単体スクリプト。",file:"grabkick.lua"},
+ {name:"Anti Kick Self",tag:"FTAP · DEFENCE",mark:"AK",desc:"NinjaKatanaで自分へのキックを防ぐ。",file:"anti_kick.lua"},
+ {name:"Tools Jerk",tag:"VIOLENCE DISTRICT",mark:"TJ",desc:"Tool装備でアニメ再生する単体スクリプト。",file:"tools_jerk.lua"}
+];
+function snippet(s){
+  return "-- "+s.name+"\n-- TODO: paste your loadstring URL here\nloadstring(game:HttpGet(\"YOUR_URL_HERE\"))()";
+}
+function copyText(text,done){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done(true)}catch(e){done(false)}
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){done(true)},fallback);
+  }else fallback();
+}
+var hubGrid=$("hubGrid");
+SCRIPTS.forEach(function(s,i){
+  var card=document.createElement("article");card.className="card";
+  card.dataset.search=(s.name+" "+s.tag+" "+s.desc).toLowerCase();
+  card.innerHTML=
+    '<div class="cardhead"><div class="avatar'+(i%2?" dark":"")+'">'+s.mark+'</div>'+
+    "<div><h3></h3><span class=\"tag\"></span></div></div><p></p>"+
+    '<div class="cardbtns"><button class="btn execute">▶ Execute</button><button class="btn load">Load</button></div>';
+  card.querySelector("h3").textContent=s.name;
+  card.querySelector(".tag").textContent=s.tag;
+  card.querySelector("p").textContent=s.desc;
+  card.querySelector(".load").addEventListener("click",function(){
+    codeEl.value=snippet(s);$("fileName").textContent=s.file;renderEditor();
+    switchTab("editor");log("[LOXD] Loaded "+s.name+" into editor","info");toast(s.name+" を読み込んだ");
+  });
+  card.querySelector(".execute").addEventListener("click",function(){
+    codeEl.value=snippet(s);$("fileName").textContent=s.file;renderEditor();
+    copyText(snippet(s),function(ok){
+      log("[LOXD] "+s.name+(ok?" — loadstring copied":" — copy failed"),ok?"ok":"warn");
+    });
+    simulateExecute(s.name);
+    toast(s.name+"（シミュレーション）");
+  });
+  hubGrid.appendChild(card);
+});
+$("hubSearch").addEventListener("input",function(){
+  var q=this.value.trim().toLowerCase(),visible=0;
+  hubGrid.querySelectorAll(".card").forEach(function(c){
+    var show=!q||c.dataset.search.indexOf(q)!==-1;
+    c.style.display=show?"":"none";if(show)visible++;
+  });
+  $("hubEmpty").style.display=visible?"none":"block";
+});
+
+/* ---------- console buttons ---------- */
+$("btnClearLog").addEventListener("click",function(){logEl.innerHTML="";log("[LOXD] Console cleared","info")});
+$("btnCopyLog").addEventListener("click",function(){
+  var text=Array.prototype.map.call(logEl.querySelectorAll(".row"),function(r){return r.textContent}).join("\n");
+  copyText(text,function(ok){toast(ok?"ログをコピーした":"コピーできんかった")});
+});
+
+/* ---------- settings ---------- */
+document.querySelectorAll(".switch[data-setting]").forEach(function(sw){
+  sw.addEventListener("click",function(){
+    var on=sw.getAttribute("aria-checked")!=="true";
+    sw.setAttribute("aria-checked",on?"true":"false");
+    log("[LOXD] "+sw.dataset.setting+": "+(on?"ON":"OFF")+" (UI only)","info");
+  });
+});
+function bindToggle(id,fn){
+  var sw=$(id);
+  sw.addEventListener("click",function(){
+    var on=sw.getAttribute("aria-checked")!=="true";
+    sw.setAttribute("aria-checked",on?"true":"false");fn(on);
+  });
+}
+bindToggle("wrapSwitch",function(on){$("editorWrap").classList.toggle("wrap-on",on);renderEditor()});
+bindToggle("gutterSwitch",function(on){gutterEl.style.display=on?"":"none";syncScroll()});
+$("fontSize").addEventListener("input",function(){
+  var v=this.value+"px";
+  hlEl.style.fontSize=v;codeEl.style.fontSize=v;gutterEl.style.fontSize=v;
+  gutterEl.querySelectorAll("div").forEach(function(d){d.style.height="calc("+v+"*1.65)"});
+  $("fontSizeLabel").textContent=this.value+" px";syncScroll();
+});
+$("swatches").addEventListener("click",function(e){
+  var b=e.target.closest(".swatch");if(!b)return;
+  document.querySelectorAll(".swatch").forEach(function(s){s.classList.toggle("sel",s===b)});
+  document.documentElement.style.setProperty("--accent",b.dataset.accent);
+  document.documentElement.style.setProperty("--accent-text",b.dataset.text);
+});
+
+
+/* ---------- forced landscape (PC layout) ---------- */
+var forceLand=true,flipLand=false;
+try{
+  var savedLand=localStorage.getItem("loxd-force-land");
+  if(savedLand!==null)forceLand=savedLand==="1";
+  flipLand=localStorage.getItem("loxd-flip-land")==="1";
+}catch(e){}
+function applyLayout(){
+  var portrait=window.innerHeight>window.innerWidth;
+  document.body.classList.toggle("pc",forceLand||!portrait);
+  document.body.classList.toggle("rotated",forceLand&&portrait);
+  document.body.classList.toggle("flip",flipLand);
+  var b=$("btnLandscape");
+  b.textContent=forceLand?"横画面 ON":"横画面 OFF";
+  b.setAttribute("aria-pressed",forceLand?"true":"false");
+}
+$("btnLandscape").addEventListener("click",function(){
+  forceLand=!forceLand;
+  try{localStorage.setItem("loxd-force-land",forceLand?"1":"0")}catch(e){}
+  document.body.classList.remove("hint-done");
+  applyLayout();
+  toast(forceLand?"横画面 ON — 端末を横に回してな":"横画面 OFF");
+  if(forceLand)setTimeout(function(){document.body.classList.add("hint-done")},3500);
+});
+$("btnFlip").addEventListener("click",function(){
+  flipLand=!flipLand;
+  try{localStorage.setItem("loxd-flip-land",flipLand?"1":"0")}catch(e){}
+  applyLayout();
+});
+window.addEventListener("resize",applyLayout);
+window.addEventListener("orientationchange",function(){setTimeout(applyLayout,60)});
+if(window.visualViewport)window.visualViewport.addEventListener("resize",applyLayout);
+applyLayout();
+setTimeout(function(){document.body.classList.add("hint-done")},3500);
+
+/* ---------- init ---------- */
+codeEl.value=DEFAULT_CODE;
+renderEditor();
+log("[LOXD] LOXD Executor v1.0 — UI preview","info");
+log("[LOXD] Injection not connected. Execute is simulated.","warn");
+unread=0;$("consoleBadge").classList.remove("show");
+})();
+</script>
+</body>
+</html>
