@@ -817,7 +817,11 @@ $("fileInput").addEventListener("change",function(){
 /* ---------- home / saved scripts (Delta-style) ---------- */
 var SAVED_KEY="nullx-saved-scripts";
 function loadSaved(){
-  try{var v=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}
+  try{var v=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");if(!Array.isArray(v))return[];
+    var rename={"loxd_private.lua":"LOXD HUB Private","loxd_free.lua":"LOXD HUB Free","naw_private.lua":"Naw Private","grabkick.lua":"Grabkick"},changed=false;
+    v.forEach(function(x){if(rename[x.name]){x.name=rename[x.name];changed=true}});
+    if(changed)try{localStorage.setItem(SAVED_KEY,JSON.stringify(v))}catch(e){}
+    return v}catch(e){return[]}
 }
 function storeSaved(list){try{localStorage.setItem(SAVED_KEY,JSON.stringify(list))}catch(e){}}
 function fmtDate(ts){
@@ -958,9 +962,9 @@ $("hubExec").addEventListener("click",function(){
 });
 $("hubSave").addEventListener("click",function(){
   var s=hubModalScript;if(!s)return;
-  var oldFav=loadSaved().some(function(x){return x.name===s.file&&x.fav});
-  var list=loadSaved().filter(function(x){return x.name!==s.file});
-  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:s.file,code:snippet(s),savedAt:Date.now(),fav:oldFav});
+  var oldFav=loadSaved().some(function(x){return (x.name===s.name||x.name===s.file)&&x.fav});
+  var list=loadSaved().filter(function(x){return x.name!==s.name&&x.name!==s.file});
+  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:s.name,code:snippet(s),savedAt:Date.now(),fav:oldFav});
   storeSaved(list);renderSaved();closeHubModal();
   log("[Null X] Saved "+s.name+" to Home","ok");toast(s.name+" をHomeに保存した");
 });
