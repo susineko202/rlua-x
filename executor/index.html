@@ -488,12 +488,6 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
       <div class="modalnote" id="hubModalNote">難読化されてるからソースコードコピーは無し</div>
     </div>
   </div>
-  <div class="toast" id="toast" role="status"></div>
-  <div class="execnotify" id="execNotify" role="status" aria-live="polite">
-    <div class="execicon">▶</div>
-    <div><div class="exectitle" id="execNotifyTitle"></div>
-    <div class="execsub">UIシミュレーション（Roblox未注入）</div></div>
-  </div>
 </div>
 
 <div class="rotatehint" id="rotateHint">📱 端末を横に回してな</div>
@@ -551,20 +545,9 @@ $("btnAddTab").addEventListener("click",function(){
 });
 
 /* ---------- toast ---------- */
-function toast(msg){
-  var t=$("toast");t.textContent=msg;t.classList.add("show");
-  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2200);
-}
+function toast(msg){}
 
-function notifyExecute(name){
-  var n=$("execNotify");
-  $("execNotifyTitle").textContent="実行した: "+name;
-  n.classList.remove("show");
-  void n.offsetWidth;
-  n.classList.add("show");
-  clearTimeout(execNotifyTimer);
-  execNotifyTimer=setTimeout(function(){n.classList.remove("show")},3000);
-}
+function notifyExecute(name){}
 
 /* ---------- console ---------- */
 function now(){
