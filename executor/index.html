@@ -274,6 +274,7 @@ body:not(.pc) .savedlist{grid-template-columns:1fr}
 .group h2{margin:0;padding:13px 15px 3px;font-size:11.5px;letter-spacing:.08em;color:var(--sub);text-transform:uppercase}
 .rowitem{display:flex;align-items:center;gap:12px;padding:11px 15px;min-height:54px}
 .rowitem+.rowitem{border-top:1px solid var(--line)}
+.rowitem.noborder{border-top:0}
 .rowitem .txt{flex:1;min-width:0}
 .rowitem .txt b{display:block;font-size:14px;font-weight:650}
 .rowitem .txt span{display:block;margin-top:2px;font-size:12px;color:var(--sub);line-height:1.45}
@@ -474,7 +475,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
               <h2>Background</h2>
               <div class="rowitem"><div class="txt"><b>背景 ON/OFF</b></div>
                 <button class="switch" role="switch" aria-checked="true" id="bgSwitch" aria-label="背景 ON/OFF"></button></div>
-              <div class="rowitem"><div class="txt"><b>背景</b></div></div>
+              <div class="rowitem noborder"><div class="txt"><b>背景</b></div></div>
               <div class="bgrow">
                 <input class="bginput" id="bgUrl" type="url" inputmode="url" placeholder="https://… 画像URL" aria-label="背景画像URL">
                 <button class="smallbtn" id="bgApply">適用</button>
