@@ -651,11 +651,8 @@ $("btnClose").addEventListener("click",function(){
       else{lx=dy;ly=-dx}
     }
     var fit=window.__nullxFit||1;lx/=fit;ly/=fit;
-    var keep=16;
-    var minL=keep-btn.offsetWidth,maxL=stage.clientWidth-keep;
-    var minT=keep-btn.offsetHeight,maxT=stage.clientHeight-keep;
-    btn.style.left=Math.max(minL,Math.min(maxL,drag.left+lx))+"px";
-    btn.style.top=Math.max(minT,Math.min(maxT,drag.top+ly))+"px";
+    btn.style.left=(drag.left+lx)+"px";
+    btn.style.top=(drag.top+ly)+"px";
     btn.style.bottom="auto";
   }
   function endDrag(id){
