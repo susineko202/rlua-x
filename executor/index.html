@@ -1119,11 +1119,12 @@ function hubCard(s){
   var card=document.createElement("article");card.className="card";
   card.dataset.search=((s.name||"")+" "+(s.game||"")+" "+(s.tag||"")).toLowerCase();
   var thumb=s.thumbUrl||(s.thumb&&GAME_THUMBS[s.thumb])||"";
+  var thumbAlt=s.thumbAlt||"";
   card.innerHTML='<div class="cardmain"><h3></h3><span class="tag"></span></div>'+
     '<div class="cardbtns"><button class="btn load">Load</button></div>';
   if(thumb&&/^https?:\/\//.test(thumb)||thumb.indexOf("data:")===0){
     var img=document.createElement("img");img.className="cardbg";img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";
-    img.onerror=function(){img.remove()};img.src=thumb;card.insertBefore(img,card.firstChild);
+    img.onerror=function(){if(thumbAlt&&img.src!==thumbAlt){img.src=thumbAlt}else{img.remove()}};img.src=thumb;card.insertBefore(img,card.firstChild);
   }
   card.querySelector("h3").textContent=s.name;
   card.querySelector(".tag").textContent=s.tag||s.game||"";
@@ -1142,11 +1143,20 @@ function pinnedMatch(q){
     return (s.name+" "+s.game+" "+(s.tag||"")).toLowerCase().indexOf(q)!==-1;
   });
 }
+function sbAbs(u){
+  if(!u)return "";
+  u=String(u).trim();
+  if(u.indexOf("//")===0)return "https:"+u;
+  if(u.charAt(0)==="/")return "https://scriptblox.com"+u;
+  return u;
+}
 function sbNormalize(x){
   var game=(x.game&&x.game.name)||(x.isUniversal?"Universal":"Roblox");
   var code=x.script||"";
+  var gameThumb=sbAbs(x.game&&x.game.imageUrl);
+  var scriptThumb=sbAbs(x.image);
   return {name:x.title||"Untitled",game:game,tag:game+(x.key?" ・ KEY":""),
-    thumbUrl:x.image||(x.game&&x.game.imageUrl)||"",
+    thumbUrl:gameThumb||scriptThumb,thumbAlt:gameThumb?scriptThumb:"",
     file:((x.slug||x.title||"scriptblox").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"")||"scriptblox")+".lua",
     code:code,source:code,obfuscated:!code,scriptblox:true};
 }
