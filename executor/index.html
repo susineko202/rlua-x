@@ -478,7 +478,6 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
               <div class="rowitem noborder"><div class="txt"><b>背景</b></div></div>
               <div class="bgrow">
                 <input class="bginput" id="bgUrl" type="url" inputmode="url" placeholder="https://… 画像URL" aria-label="背景画像URL">
-                <button class="smallbtn" id="bgApply">適用</button>
                 <button class="smallbtn" id="bgReset">Reset</button>
               </div>
             </div>
@@ -1016,10 +1015,14 @@ $("bgSwitch").addEventListener("click",function(){
   log("[Null X] Background: "+(bgEnabled?"ON":"OFF"),"info");
   toast(bgEnabled?"背景 ON":"背景 OFF");
 });
-$("bgApply").addEventListener("click",function(){
-  var url=$("bgUrl").value.trim();
-  if(!url){setBg(DEFAULT_BG,true);log("[Null X] Background reset to default","info");toast("初期背景に戻した");return}
-  setBg(url,true);log("[Null X] Background applied","info");toast("背景を変えた");
+var bgUrlTimer=null;
+$("bgUrl").addEventListener("input",function(){
+  clearTimeout(bgUrlTimer);
+  bgUrlTimer=setTimeout(function(){
+    var url=$("bgUrl").value.trim();
+    if(!url)return;
+    setBg(url,true);log("[Null X] Background applied","info");
+  },1200);
 });
 $("bgReset").addEventListener("click",function(){
   $("bgUrl").value="";setBg(DEFAULT_BG,true);
