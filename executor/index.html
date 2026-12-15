@@ -492,7 +492,6 @@ body:not(.pc) .loadpct{font-size:28px}
       <div class="topspacer"></div>
       <button class="flipbtn" id="btnFlip" aria-label="回転方向を反転">⇄</button>
       <button class="landbtn" id="btnLandscape" aria-pressed="true" aria-label="横画面 ON/OFF">横画面 ON</button>
-      <button class="winbtn" id="btnMinimize" aria-label="最小化">−</button>
       <button class="winbtn close" id="btnClose" aria-label="閉じる">×</button>
     </header>
 
@@ -877,10 +876,6 @@ function openFromFloat(){
   moveSideIndicator(true);
   log("[Null X] Window opened","info");
 }
-$("btnMinimize").addEventListener("click",function(){
-  hideToFloat("最小化した — ボタンで開けるで");
-  log("[Null X] Window minimized to floating button","info");
-});
 $("btnClose").addEventListener("click",function(){
   hideToFloat("閉じた — ボタンで開けるで");
 });
