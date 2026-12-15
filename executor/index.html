@@ -18,20 +18,18 @@
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Noto Sans JP",sans-serif;
 }
 html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:#0b0b10;color:var(--text);font-family:var(--sans);overflow:hidden}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 button:active{transform:scale(.96)}
 
-/* ================= stage (rotated as a whole in portrait) ================= */
-.stage{position:relative;width:100%;height:100%;overflow:hidden;background:#0b0b10}
-body.rotated .stage{
-  position:fixed;top:50%;left:50%;
-  width:100vh;width:100dvh;height:100vw;height:100dvw;
-  transform:translate(-50%,-50%) rotate(90deg);
-  transform-origin:center center;
-}
-body.rotated.flip .stage{transform:translate(-50%,-50%) rotate(-90deg)}
+/* ================= stage: fixed 844x390 design, scaled to fit ================= */
+.stage{position:fixed;left:50%;top:50%;width:844px;height:390px;overflow:hidden;background:#0b0b10;
+  transform:translate(-50%,-50%) scale(var(--fit,1));transform-origin:center center}
+body.rotated .stage{transform:translate(-50%,-50%) rotate(90deg) scale(var(--fit,1))}
+body.rotated.flip .stage{transform:translate(-50%,-50%) rotate(-90deg) scale(var(--fit,1))}
+body:not(.pc) .stage{left:0;top:0;width:100%;height:100%;transform:none}
 
 /* ================= blocky game-like background ================= */
 .game{display:block;position:absolute;inset:0;pointer-events:none;overflow:hidden;background:#0b0b10}
@@ -163,12 +161,12 @@ body.rotated .flipbtn{display:block}
 .editorwrap{flex:1;min-height:0;margin:0 10px;background:rgba(0,0,0,.50);
   border:1px solid var(--line);border-radius:0 5px 5px 5px;overflow:hidden;display:flex}
 .gutter{flex:none;width:40px;padding:8px 8px 8px 0;text-align:right;overflow:hidden;
-  font-family:var(--mono);font-size:11.5px;line-height:1.6;color:#77778c;
+  font-family:var(--mono);font-size:11px;line-height:1.6;color:#77778c;
   border-right:1px solid var(--line);user-select:none;background:rgba(0,0,0,.25)}
-.gutter div{height:calc(11.5px*1.6)}
+.gutter div{height:calc(11px*1.6)}
 .codearea{position:relative;flex:1;min-width:0}
 .codearea pre,.codearea textarea{position:absolute;inset:0;margin:0;padding:8px 12px;
-  font-family:var(--mono);font-size:11.5px;line-height:1.6;letter-spacing:0;
+  font-family:var(--mono);font-size:11px;line-height:1.6;letter-spacing:0;
   white-space:pre;overflow:auto;tab-size:4}
 .codearea pre{pointer-events:none;color:#e8e8ee}
 .codearea textarea{background:transparent;color:transparent;caret-color:#fff;border:0;outline:0;resize:none;
@@ -627,6 +625,7 @@ $("btnClose").addEventListener("click",function(){
       if(document.body.classList.contains("flip")){lx=-dy;ly=dx}
       else{lx=dy;ly=-dx}
     }
+    var fit=window.__nullxFit||1;lx/=fit;ly/=fit;
     var maxL=stage.clientWidth-btn.offsetWidth,maxT=stage.clientHeight-btn.offsetHeight;
     btn.style.left=Math.max(4,Math.min(maxL-4,drag.left+lx))+"px";
     btn.style.top=Math.max(4,Math.min(maxT-4,drag.top+ly))+"px";
@@ -840,10 +839,21 @@ try{
   flipLand=localStorage.getItem("loxd-flip-land")==="1";
 }catch(e){}
 function applyLayout(){
-  var portrait=window.innerHeight>window.innerWidth;
+  var vv=window.visualViewport;
+  var vw=vv?vv.width:window.innerWidth;
+  var vh=vv?vv.height:window.innerHeight;
+  var portrait=vh>vw;
   document.body.classList.toggle("pc",forceLand||!portrait);
   document.body.classList.toggle("rotated",forceLand&&portrait);
   document.body.classList.toggle("flip",flipLand);
+  /* fixed 844x390 design stage: scale down to fit, never enlarge */
+  var fit=1;
+  if(forceLand&&portrait)fit=Math.min(vw/390,vh/844);
+  else if(!portrait)fit=Math.min(vw/844,vh/390);
+  fit=Math.min(fit,1);
+  window.__nullxFit=fit;
+  document.documentElement.style.setProperty("--fit",fit);
+  document.body.dataset.fit=fit.toFixed(3);
   var b=$("btnLandscape");
   b.textContent=forceLand?"横画面 ON":"横画面 OFF";
   b.setAttribute("aria-pressed",forceLand?"true":"false");
