@@ -829,7 +829,7 @@ $("hubModal").addEventListener("click",function(e){if(e.target===this)closeHubMo
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeHubModal()});
 $("hubExec").addEventListener("click",function(){
   var s=hubModalScript;if(!s)return;closeHubModal();
-  addFile(s.file,snippet(s));switchTab("editor");simulateExecute(s.name);
+  addFile(s.file,snippet(s));simulateExecute(s.name);
 });
 $("hubSave").addEventListener("click",function(){
   var s=hubModalScript;if(!s)return;
