@@ -12,7 +12,7 @@
   --win:rgba(12,12,16,.50);--win2:rgba(26,26,34,.50);--panel:rgba(12,12,16,.50);
   --panel2:rgba(12,12,16,.50);--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
   --text:#f5f5f7;--sub:#a7a7b4;--dim:#6d6d7c;
-  --accent:#7c5cff;--accent2:#4da3ff;
+  --accent:#7c5cff;--accent2:#4da3ff;--btnbg:rgba(124,92,255,.50);--btnbg2:rgba(77,163,255,.50);
   --green:#30d158;--amber:#ffd60a;--red:#ff453a;--blue:#64d2ff;--violet:#bf5af2;
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Noto Sans JP",sans-serif;
@@ -132,7 +132,7 @@ body.rotated .flipbtn{display:block}
 .side{position:relative;min-height:47px;border-radius:5px;background:rgba(12,12,16,.50);display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:2px;color:#e8e8ee;text-shadow:0 1px 6px rgba(0,0,0,.85);font-size:9.5px;font-weight:750}
 .side svg{width:19px;height:19px}
-.side.active{background:linear-gradient(160deg,rgba(124,92,255,.50),rgba(77,163,255,.50));color:#fff;
+.side.active{background:linear-gradient(160deg,var(--btnbg),var(--btnbg2));color:#fff;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .side.active::before{content:"";position:absolute;left:-8px;top:50%;transform:translateY(-50%);
   width:3.5px;height:26px;border-radius:99px;background:linear-gradient(180deg,var(--accent),var(--accent2))}
@@ -181,7 +181,7 @@ body.rotated .flipbtn{display:block}
 .btn{min-height:37px;border-radius:5px;background:rgba(12,12,16,.50);text-shadow:0 1px 6px rgba(0,0,0,.85);border:1px solid var(--line2);
   font-size:12.5px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px}
 .btn svg{width:15px;height:15px;flex:none}
-.btn.execute{background:linear-gradient(135deg,rgba(124,92,255,.50),rgba(77,163,255,.50));color:#fff;border-color:transparent;
+.btn.execute{background:linear-gradient(135deg,var(--btnbg),var(--btnbg2));color:#fff;border-color:transparent;
   font-size:13px;box-shadow:0 6px 16px rgba(124,92,255,.42)}
 .btn.execute svg{fill:currentColor}
 .miniconsole{flex:none;height:27px;margin:0 10px 7px;display:flex;align-items:center;background:rgba(0,0,0,.50);border:1px solid var(--line);border-radius:5px;
@@ -199,7 +199,7 @@ body.rotated .flipbtn{display:block}
   border-radius:5px;padding:13px 14px}
 .hubava{width:46px;height:46px;flex:none;border-radius:5px;display:grid;place-items:center;
   font-family:var(--mono);font-weight:800;font-size:14px;color:#fff;
-  background:linear-gradient(140deg,rgba(124,92,255,.50),rgba(77,163,255,.50));box-shadow:0 6px 16px rgba(124,92,255,.35)}
+  background:linear-gradient(140deg,var(--btnbg),var(--btnbg2));box-shadow:0 6px 16px rgba(124,92,255,.35)}
 .hubava.alt{background:linear-gradient(140deg,rgba(43,43,54,.50),rgba(23,23,31,.50));border:1px solid var(--line2);box-shadow:none}
 .cardmain{flex:1;min-width:0}
 .card h3{margin:0;font-size:14.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -237,12 +237,21 @@ body.rotated .flipbtn{display:block}
   border:1px solid var(--line2);position:relative}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;
   background:#8e8e9a;transition:.18s}
-.switch[aria-checked="true"]{background:linear-gradient(135deg,rgba(124,92,255,.50),rgba(77,163,255,.50));border-color:transparent}
+.switch[aria-checked="true"]{background:linear-gradient(135deg,var(--btnbg),var(--btnbg2));border-color:transparent}
 .switch[aria-checked="true"]::after{left:22px;background:#fff}
 input[type=range]{width:130px;accent-color:var(--accent);height:34px}
 .swatches{display:flex;gap:9px}
 .swatch{width:36px;height:36px;border-radius:50%;border:2px solid transparent}
 .swatch.sel{border-color:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.5),0 0 0 5px #fff}
+.bgrow{display:flex;gap:7px;padding:4px 15px 14px}
+.bginput{flex:1;min-width:0;min-height:38px;border-radius:5px;border:1px solid var(--line2);
+  background:rgba(0,0,0,.50);padding:0 11px;font-size:12.5px;outline:0;color:#fff}
+.bginput:focus{border-color:var(--accent)}
+.bginput::placeholder{color:var(--dim)}
+.colorwrap{display:flex;align-items:center;gap:10px}
+input[type=color]{width:52px;height:38px;border:1px solid var(--line2);border-radius:5px;
+  background:rgba(12,12,16,.50);padding:3px;cursor:pointer}
+.colorhex{font-family:var(--mono);font-size:12.5px;color:var(--sub)}
 .about{font-size:12.5px;line-height:1.65;color:var(--sub);padding:5px 15px 14px}
 .about b{color:var(--text)}
 
@@ -388,34 +397,24 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
         <section class="panel" id="panel-settings" aria-label="Settings">
           <div class="scroll"><div class="setgrid">
             <div class="group">
-              <h2>Executor</h2>
-              <div class="rowitem"><div class="txt"><b>Auto Execute</b><span>起動時に自動で実行する（UIのみ）</span></div>
-                <button class="switch" role="switch" aria-checked="false" data-setting="Auto Execute" aria-label="Auto Execute"></button></div>
+              <h2>Anti AFK</h2>
               <div class="rowitem"><div class="txt"><b>Anti AFK</b><span>放置キックを防ぐ（UIのみ）</span></div>
-                <button class="switch" role="switch" aria-checked="true" data-setting="Anti AFK" aria-label="Anti AFK"></button></div>
-              <div class="rowitem"><div class="txt"><b>FPS Unlocker</b><span>フレームレート制限を解除（UIのみ）</span></div>
-                <button class="switch" role="switch" aria-checked="false" data-setting="FPS Unlocker" aria-label="FPS Unlocker"></button></div>
-              <div class="rowitem"><div class="txt"><b>Top Most</b><span>常に最前面に表示（UIのみ）</span></div>
-                <button class="switch" role="switch" aria-checked="false" data-setting="Top Most" aria-label="Top Most"></button></div>
+                <button class="switch" role="switch" aria-checked="true" id="antiAfkSwitch" data-setting="Anti AFK" aria-label="Anti AFK"></button></div>
             </div>
             <div class="group">
-              <h2>Editor</h2>
-              <div class="rowitem"><div class="txt"><b>Word Wrap</b><span>長い行を折り返す</span></div>
-                <button class="switch" role="switch" aria-checked="false" id="wrapSwitch" aria-label="Word Wrap"></button></div>
-              <div class="rowitem"><div class="txt"><b>Line Numbers</b><span>行番号を表示する</span></div>
-                <button class="switch" role="switch" aria-checked="true" id="gutterSwitch" aria-label="Line Numbers"></button></div>
-              <div class="rowitem"><div class="txt"><b>Font Size</b><span id="fontSizeLabel">13 px</span></div>
-                <input type="range" id="fontSize" min="11" max="18" step="0.5" value="13" aria-label="Font size"></div>
+              <h2>Button Color</h2>
+              <div class="rowitem"><div class="txt"><b>ボタンの色</b><span>カラーピッカーで変更（保存される）</span></div>
+                <div class="colorwrap"><span class="colorhex" id="btnColorHex">#7c5cff</span>
+                <input type="color" id="btnColor" value="#7c5cff" aria-label="ボタンの色"></div></div>
             </div>
             <div class="group">
-              <h2>Accent</h2>
-              <div class="rowitem"><div class="txt"><b>Execute Button</b><span>ボタンの色</span></div>
-                <div class="swatches" id="swatches">
-                  <button class="swatch sel" data-a="#7c5cff" data-b="#4da3ff" style="background:linear-gradient(135deg,#7c5cff,#4da3ff)" aria-label="Violet"></button>
-                  <button class="swatch" data-a="#30d158" data-b="#64d2ff" style="background:linear-gradient(135deg,#30d158,#64d2ff)" aria-label="Green"></button>
-                  <button class="swatch" data-a="#ff7ab6" data-b="#bf5af2" style="background:linear-gradient(135deg,#ff7ab6,#bf5af2)" aria-label="Pink"></button>
-                  <button class="swatch" data-a="#ff9f0a" data-b="#ff453a" style="background:linear-gradient(135deg,#ff9f0a,#ff453a)" aria-label="Orange"></button>
-                </div></div>
+              <h2>Background</h2>
+              <div class="rowitem"><div class="txt"><b>背景</b><span>画像URLを貼って適用。空欄／Resetで初期背景</span></div></div>
+              <div class="bgrow">
+                <input class="bginput" id="bgUrl" type="url" inputmode="url" placeholder="https://… 画像URL" aria-label="背景画像URL">
+                <button class="smallbtn" id="bgApply">適用</button>
+                <button class="smallbtn" id="bgReset">Reset</button>
+              </div>
             </div>
             <div class="group">
               <h2>About</h2>
@@ -752,35 +751,65 @@ $("btnCopyLog").addEventListener("click",function(){
   copyText(text,function(ok){toast(ok?"ログをコピーした":"コピーできんかった")});
 });
 
-/* ---------- settings ---------- */
+/* ---------- settings: Anti AFK / Background / Button color ---------- */
+var DEFAULT_BG="https://i.pinimg.com/736x/83/10/36/8310362ce295618dca2e923c8c1cf9f2.jpg";
+function applyBg(url){
+  $("window").style.backgroundImage="url('"+url.replace(/'/g,"%27")+"')";
+}
+function setBg(url,save){
+  applyBg(url);
+  if(save){try{
+    if(url===DEFAULT_BG)localStorage.removeItem("nullx-bg");
+    else localStorage.setItem("nullx-bg",url);
+  }catch(e){}}
+}
+try{
+  var savedBg=localStorage.getItem("nullx-bg");
+  if(savedBg){applyBg(savedBg);$("bgUrl").value=savedBg}
+}catch(e){}
+$("bgApply").addEventListener("click",function(){
+  var url=$("bgUrl").value.trim();
+  if(!url){setBg(DEFAULT_BG,true);log("[Null X] Background reset to default","info");toast("初期背景に戻した");return}
+  setBg(url,true);log("[Null X] Background applied","info");toast("背景を変えた");
+});
+$("bgReset").addEventListener("click",function(){
+  $("bgUrl").value="";setBg(DEFAULT_BG,true);
+  log("[Null X] Background reset to default","info");toast("初期背景に戻した");
+});
+function hexToRgba(hex,a){
+  var n=parseInt(hex.slice(1),16);
+  return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")";
+}
+function applyBtnColor(hex,save){
+  var root=document.documentElement.style;
+  root.setProperty("--accent",hex);
+  root.setProperty("--accent2",hex);
+  root.setProperty("--btnbg",hexToRgba(hex,".50"));
+  root.setProperty("--btnbg2",hexToRgba(hex,".50"));
+  $("btnColor").value=hex;
+  $("btnColorHex").textContent=hex;
+  if(save){try{localStorage.setItem("nullx-btn-color",hex)}catch(e){}}
+}
+try{
+  var savedColor=localStorage.getItem("nullx-btn-color");
+  if(savedColor&&/^#[0-9a-fA-F]{6}$/.test(savedColor))applyBtnColor(savedColor,false);
+}catch(e){}
+$("btnColor").addEventListener("input",function(){applyBtnColor(this.value,true)});
+$("btnColor").addEventListener("change",function(){
+  log("[Null X] Button color: "+this.value,"info");
+});
 document.querySelectorAll(".switch[data-setting]").forEach(function(sw){
   sw.addEventListener("click",function(){
     var on=sw.getAttribute("aria-checked")!=="true";
     sw.setAttribute("aria-checked",on?"true":"false");
+    try{localStorage.setItem("nullx-anti-afk",on?"1":"0")}catch(e){}
     log("[Null X] "+sw.dataset.setting+": "+(on?"ON":"OFF")+" (UI only)","info");
   });
 });
-function bindToggle(id,fn){
-  var sw=$(id);
-  sw.addEventListener("click",function(){
-    var on=sw.getAttribute("aria-checked")!=="true";
-    sw.setAttribute("aria-checked",on?"true":"false");fn(on);
-  });
-}
-bindToggle("wrapSwitch",function(on){$("editorWrap").classList.toggle("wrap-on",on);renderEditor()});
-bindToggle("gutterSwitch",function(on){gutterEl.style.display=on?"":"none";syncScroll()});
-$("fontSize").addEventListener("input",function(){
-  var v=this.value+"px";
-  hlEl.style.fontSize=v;codeEl.style.fontSize=v;gutterEl.style.fontSize=v;
-  gutterEl.querySelectorAll("div").forEach(function(d){d.style.height="calc("+v+"*1.65)"});
-  $("fontSizeLabel").textContent=this.value+" px";syncScroll();
-});
-$("swatches").addEventListener("click",function(e){
-  var b=e.target.closest(".swatch");if(!b)return;
-  document.querySelectorAll(".swatch").forEach(function(s){s.classList.toggle("sel",s===b)});
-  document.documentElement.style.setProperty("--accent",b.dataset.a);
-  document.documentElement.style.setProperty("--accent2",b.dataset.b);
-});
+try{
+  var savedAfk=localStorage.getItem("nullx-anti-afk");
+  if(savedAfk!==null)$("antiAfkSwitch").setAttribute("aria-checked",savedAfk==="1"?"true":"false");
+}catch(e){}
 
 /* ---------- forced landscape (PC layout) ---------- */
 var forceLand=true,flipLand=false;
