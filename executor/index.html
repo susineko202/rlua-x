@@ -1088,14 +1088,30 @@ $("btnCopyLog").addEventListener("click",function(){
 /* UI size fixed 85% on mobile; PC stays 850x450 */
 var uiScale=0.85;
 try{localStorage.removeItem("nullx-ui-size")}catch(e){}
-/* ---------- key gate: shown before the UI, any non-empty key opens (simulation) ---------- */
+/* ---------- key gate: valid 24h, no gate until expiry (simulation) ---------- */
 (function(){
   var input=$("gateKeyInput"),field=$("keyField");
-  try{var saved=localStorage.getItem("nullx-key")||"";if(saved)input.value=saved}catch(e){}
+  var KEY_TTL=24*60*60*1000;
+  try{
+    var saved=localStorage.getItem("nullx-key")||"";
+    var expires=Number(localStorage.getItem("nullx-key-expires")||0);
+    if(saved&&expires>Date.now()){
+      input.value=saved;
+      $("keyGate").classList.add("hide");
+      openFromFloat();
+      log("[Null X] Key still valid (simulation)","info");
+    }else if(saved||expires){
+      localStorage.removeItem("nullx-key");
+      localStorage.removeItem("nullx-key-expires");
+    }
+  }catch(e){}
   function verify(){
     var k=input.value.trim();
     if(!k){field.classList.remove("err");void field.offsetWidth;field.classList.add("err");input.focus();return}
-    try{localStorage.setItem("nullx-key",k)}catch(e){}
+    try{
+      localStorage.setItem("nullx-key",k);
+      localStorage.setItem("nullx-key-expires",String(Date.now()+KEY_TTL));
+    }catch(e){}
     $("keyGate").classList.add("hide");
     openFromFloat();
     log("[Null X] Key verified (simulation)","info");
@@ -1122,7 +1138,7 @@ try{localStorage.removeItem("nullx-ui-size")}catch(e){}
   $("btnRejoinServer").addEventListener("click",function(){simServer(this,"Rejoin Server","Rejoining...")});
   $("btnServerHop").addEventListener("click",function(){simServer(this,"Server Hop","Hopping...")});
   $("btnResetKey").addEventListener("click",function(){
-    try{localStorage.removeItem("nullx-key")}catch(e){}
+    try{localStorage.removeItem("nullx-key");localStorage.removeItem("nullx-key-expires")}catch(e){}
     $("gateKeyInput").value="";
     $("keyField").classList.remove("err");
     $("window").classList.add("closed");
