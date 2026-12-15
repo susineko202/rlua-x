@@ -847,11 +847,11 @@ function applyLayout(){
   document.body.classList.toggle("flip",flipLand);
   /* Mobile: stage size = exact viewport size (rotated when portrait),
      so UI fills edge-to-edge with no letterbox margins.
-     PC (large landscape): keep fixed 844x390 design scaled up ~92%. */
+     PC (large landscape): v15 style — fixed 844x390 centered, scale cap 1. */
   var fit=1,stage=$("stage"),isPC=!portrait&&vw>900&&vh>430;
   if(isPC){
     stage.style.width="844px";stage.style.height="390px";
-    fit=Math.min(Math.min(vw*0.92/844,vh*0.92/390),2.2);
+    fit=Math.min(1,vw/844,vh/390);
   }else if(forceLand&&portrait){
     stage.style.width=vh+"px";stage.style.height=vw+"px";fit=1;
   }else{
