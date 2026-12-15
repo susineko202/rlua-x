@@ -452,9 +452,10 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
             </div>
             <div class="group">
               <h2>Button Color</h2>
-              <div class="rowitem"><div class="txt"><b>ボタンの色</b><span>カラーピッカーで変更（保存される）</span></div>
+              <div class="rowitem"><div class="txt"><b>ボタンの色</b><span>カラーピッカーで変更（保存される）。Resetで最初の色</span></div>
                 <div class="colorwrap"><span class="colorhex" id="btnColorHex">#7c5cff</span>
-                <input type="color" id="btnColor" value="#7c5cff" aria-label="ボタンの色"></div></div>
+                <input type="color" id="btnColor" value="#7c5cff" aria-label="ボタンの色">
+                <button class="smallbtn" id="btnColorReset">Reset</button></div></div>
             </div>
             <div class="group">
               <h2>About</h2>
@@ -915,6 +916,17 @@ try{
 $("btnColor").addEventListener("input",function(){applyBtnColor(this.value,true)});
 $("btnColor").addEventListener("change",function(){
   log("[Null X] Button color: "+this.value,"info");
+});
+$("btnColorReset").addEventListener("click",function(){
+  var root=document.documentElement.style;
+  root.setProperty("--accent","#7c5cff");
+  root.setProperty("--accent2","#4da3ff");
+  root.setProperty("--btnbg","rgba(124,92,255,.50)");
+  root.setProperty("--btnbg2","rgba(77,163,255,.50)");
+  $("btnColor").value="#7c5cff";
+  $("btnColorHex").textContent="#7c5cff";
+  try{localStorage.removeItem("nullx-btn-color")}catch(e){}
+  log("[Null X] Button color reset","info");
 });
 document.querySelectorAll(".switch[data-setting]").forEach(function(sw){
   sw.addEventListener("click",function(){
