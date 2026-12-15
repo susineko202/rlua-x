@@ -277,15 +277,14 @@ input[type=color]{width:52px;height:38px;border:1px solid var(--line2);border-ra
 /* reopen floating button + toast + hint */
 .reopen{position:absolute;left:calc(50% - 24px);top:18px;width:48px;height:48px;border-radius:5px;display:none;
   align-items:center;justify-content:center;gap:0;padding:0;color:#fff;
-  background:rgba(5,5,8,.94);border:1.5px solid rgba(255,255,255,.72);
-  box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 0 4px rgba(255,255,255,.14),0 0 26px rgba(255,255,255,.45);
+  background:rgba(5,5,8,.94);border:1.5px solid rgba(200,200,200,.70);
+  box-shadow:0 14px 36px rgba(0,0,0,.55);
   z-index:30;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.reopen.show{display:flex;animation:floatpulse 2.2s ease-in-out infinite}
+.reopen.show{display:flex;animation:tankpulse 1.2s ease-in-out infinite alternate}
 .reopen.dragging{cursor:grabbing;animation:none;transform:scale(1.04)}
 .reopen svg{width:34px;height:26px;flex:none;pointer-events:none}
 .reopen span{pointer-events:none;line-height:1}
-@keyframes floatpulse{0%,100%{box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 0 4px rgba(255,255,255,.14),0 0 18px rgba(255,255,255,.4)}
-  50%{box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 0 7px rgba(255,255,255,.22),0 0 30px rgba(255,255,255,.65)}}
+@keyframes tankpulse{from{border-color:rgba(200,200,200,.70)}to{border-color:rgba(200,200,200,.95)}}
 @media(prefers-reduced-motion:reduce){.reopen.show{animation:none}}
 .toast{position:absolute;left:50%;bottom:24px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
   transition:.22s;z-index:50;background:#fff;color:#000;font-size:13px;font-weight:750;
