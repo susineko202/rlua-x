@@ -171,6 +171,7 @@ body.rotated .flipbtn{display:block}
 .codearea textarea{background:transparent;color:transparent;caret-color:#fff;border:0;outline:0;resize:none;
   -webkit-text-fill-color:transparent}
 .codearea textarea::selection{background:rgba(124,92,255,.38)}
+.codearea textarea::placeholder{color:rgba(255,255,255,.55);-webkit-text-fill-color:rgba(255,255,255,.55);font-family:var(--sans)}
 .wrap-on pre,.wrap-on textarea{white-space:pre-wrap;word-break:break-word}
 .tok-kw{color:#ff7ab6;font-weight:600}.tok-str{color:#ffd479}.tok-num{color:#7ee0a3}
 .tok-com{color:#6e6e7e;font-style:italic}.tok-bi{color:#64d2ff}.tok-fn{color:#c9a7ff}
@@ -393,7 +394,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
             <div class="gutter" id="gutter" aria-hidden="true"><div>1</div></div>
             <div class="codearea">
               <pre id="highlight" aria-hidden="true"></pre>
-              <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Luau code editor"></textarea>
+              <textarea id="code" placeholder="スクリプトを貼り付けてください" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Luau code editor"></textarea>
             </div>
           </div>
           <div class="miniconsole" id="miniConsole" role="button" tabindex="0" aria-label="Open console">
@@ -504,27 +505,9 @@ var $=function(id){return document.getElementById(id)};
 var codeEl=$("code"),hlEl=$("highlight"),gutterEl=$("gutter"),logEl=$("log");
 var currentTab="home",unread=0,toastTimer=null,execNotifyTimer=null,tabSeq=1;
 
-var DEFAULT_CODE=[
-'-- Null X',
-'local Players = game:GetService("Players")',
-'local player = Players.LocalPlayer',
-'',
-'print("Hello, " .. player.Name)',
-'',
-'local function onCharacterAdded(character)',
-'\tlocal humanoid = character:WaitForChild("Humanoid")',
-'\thumanoid.WalkSpeed = 32',
-'\thumanoid.JumpPower = 75',
-'end',
-'',
-'if player.Character then',
-'\tonCharacterAdded(player.Character)',
-'end',
-'player.CharacterAdded:Connect(onCharacterAdded)'
-].join("\n");
 
 /* ---------- files / tabs ---------- */
-var files=[{name:"main.lua",code:DEFAULT_CODE}],activeFile=0;
+var files=[{name:"main.lua",code:""}],activeFile=0;
 function renderTabs(){
   var bar=$("fileBar");
   bar.querySelectorAll(".filetab").forEach(function(t){t.remove()});
@@ -563,7 +546,7 @@ function addFile(name,code){
   codeEl.value=code;renderTabs();renderEditor();
 }
 $("btnAddTab").addEventListener("click",function(){
-  tabSeq++;addFile("script"+tabSeq+".lua","-- script"+tabSeq+"\nprint(\"hello\")\n");
+  tabSeq++;addFile("script"+tabSeq+".lua","");
   codeEl.focus();
 });
 
@@ -1031,7 +1014,7 @@ applyLayout();
 setTimeout(function(){document.body.classList.add("hint-done")},3500);
 
 /* ---------- init ---------- */
-codeEl.value=DEFAULT_CODE;
+codeEl.value="";
 renderTabs();
 renderEditor();
 log("[Null X] Null X v2.0 — UI preview","info");
