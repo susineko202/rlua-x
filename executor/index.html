@@ -903,15 +903,29 @@ $("btnOpen").addEventListener("click",function(){
   }).catch(fail);
 });
 /* ---------- home / saved scripts (Delta-style) ---------- */
-var SAVED_KEY="nullx-saved-scripts";
+var SAVED_KEY="nullx-saved-scripts",FAV_KEY="nullx-favorites";
 function loadSaved(){
   try{var v=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");if(!Array.isArray(v))return[];
     var rename={"loxd_private.lua":"LOXD HUB Private","loxd_free.lua":"LOXD HUB Free","naw_private.lua":"Naw Private","grabkick.lua":"Grabkick"},changed=false;
-    v.forEach(function(x){if(rename[x.name]){x.name=rename[x.name];changed=true}});
-    if(changed)try{localStorage.setItem(SAVED_KEY,JSON.stringify(v))}catch(e){}
-    return v}catch(e){return[]}
+    var favNames=[];try{favNames=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");if(!Array.isArray(favNames))favNames=[]}catch(e){}
+    var seen={},out=[];
+    v.forEach(function(x){
+      if(!x||typeof x!=="object")return;
+      if(rename[x.name]){x.name=rename[x.name];changed=true}
+      if(!x.id){x.id=Date.now()+"-"+Math.random().toString(36).slice(2,8);changed=true}
+      var fav=!!x.fav||favNames.indexOf(x.name)!==-1;
+      if(x.fav!==fav){x.fav=fav;changed=true}
+      if(seen[x.name]){if(fav&&!seen[x.name].fav)seen[x.name].fav=true;changed=true;return}
+      seen[x.name]=x;out.push(x);
+    });
+    if(changed)storeSaved(out);
+    return out}catch(e){return[]}
 }
-function storeSaved(list){try{localStorage.setItem(SAVED_KEY,JSON.stringify(list))}catch(e){}}
+function storeSaved(list){
+  list.forEach(function(x){x.fav=!!x.fav});
+  try{localStorage.setItem(SAVED_KEY,JSON.stringify(list));
+      localStorage.setItem(FAV_KEY,JSON.stringify(list.filter(function(x){return x.fav}).map(function(x){return x.name})))}catch(e){}
+}
 function fmtDate(ts){
   var d=new Date(ts),p=function(n){return (n<10?"0":"")+n};
   return d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
@@ -1166,8 +1180,8 @@ function setBgEnabled(on,save){
   applyBg(currentBg);
   if(save){try{localStorage.setItem("nullx-bg-enabled-v23",on?"1":"0")}catch(e){}}
 }
-function setBg(url,save){
-  if(!bgEnabled)setBgEnabled(true,true);
+function setBg(url,save,keepEnabled){
+  if(!bgEnabled&&!keepEnabled)setBgEnabled(true,true);
   applyBg(url);
   if(save){try{
     if(url===DEFAULT_BG)localStorage.removeItem("nullx-bg");
@@ -1176,7 +1190,8 @@ function setBg(url,save){
 }
 try{
   var savedBg=localStorage.getItem("nullx-bg");
-  if(savedBg&&savedBg.indexOf("i.pinimg.com")<0){currentBg=savedBg;$("bgUrl").value=savedBg}
+  if(savedBg&&savedBg.indexOf("i.pinimg.com")>=0){localStorage.removeItem("nullx-bg");savedBg=null}
+  if(savedBg){currentBg=savedBg;$("bgUrl").value=savedBg}
   var savedBgOn=localStorage.getItem("nullx-bg-enabled-v23");
   if(savedBgOn!==null)bgEnabled=savedBgOn==="1";
 }catch(e){}
@@ -1188,15 +1203,17 @@ $("bgSwitch").addEventListener("click",function(){
 });
 var bgUrlTimer=null;
 $("bgUrl").addEventListener("input",function(){
+  var url=$("bgUrl").value.trim();
+  try{if(url)localStorage.setItem("nullx-bg",url);else localStorage.removeItem("nullx-bg")}catch(e){}
   clearTimeout(bgUrlTimer);
   bgUrlTimer=setTimeout(function(){
-    var url=$("bgUrl").value.trim();
-    if(!url)return;
-    setBg(url,true);log("[Null X] Background applied","info");
+    var u=$("bgUrl").value.trim();
+    if(!u){applyBg(DEFAULT_BG);return}
+    setBg(u,true);log("[Null X] Background applied","info");
   },1200);
 });
 $("bgReset").addEventListener("click",function(){
-  $("bgUrl").value="";setBg(DEFAULT_BG,true);
+  $("bgUrl").value="";setBg(DEFAULT_BG,true,true);
   log("[Null X] Background reset to default","info");toast("初期背景に戻した");
 });
 function hexToRgba(hex,a){
@@ -1219,6 +1236,7 @@ try{
 }catch(e){}
 $("btnColor").addEventListener("input",function(){applyBtnColor(this.value,true)});
 $("btnColor").addEventListener("change",function(){
+  applyBtnColor(this.value,true);
   log("[Null X] Button color: "+this.value,"info");
 });
 $("btnColorReset").addEventListener("click",function(){
@@ -1244,6 +1262,17 @@ try{
   var savedAfk=localStorage.getItem("nullx-anti-afk");
   if(savedAfk!==null)$("antiAfkSwitch").setAttribute("aria-checked",savedAfk==="1"?"true":"false");
 }catch(e){}
+window.addEventListener("pagehide",function(){
+  try{
+    localStorage.setItem("nullx-anti-afk",$("antiAfkSwitch").getAttribute("aria-checked")==="true"?"1":"0");
+    localStorage.setItem("nullx-bg-enabled-v23",bgEnabled?"1":"0");
+    var u=$("bgUrl").value.trim();
+    if(u)localStorage.setItem("nullx-bg",u);else localStorage.removeItem("nullx-bg");
+    if($("btnColor").value&&$("btnColor").value.toLowerCase()!=="#7c5cff")localStorage.setItem("nullx-btn-color",$("btnColor").value);
+    localStorage.setItem("loxd-force-land",forceLand?"1":"0");
+    localStorage.setItem("loxd-flip-land",flipLand?"1":"0");
+  }catch(e){}
+});
 
 /* ---------- forced landscape (PC layout) ---------- */
 var forceLand=true,flipLand=false;
