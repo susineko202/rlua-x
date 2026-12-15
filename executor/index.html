@@ -126,17 +126,23 @@ body.rotated .flipbtn{display:block}
 
 .winbody{flex:1;min-height:0;display:flex}
 /* left icon sidebar */
-.sidebar{flex:none;width:58px;display:flex;flex-direction:column;gap:3px;padding:5px 5px;
+.sidebar{position:relative;flex:none;width:58px;display:flex;flex-direction:column;gap:3px;padding:5px 5px;
   background:transparent;border-right:1px solid var(--line)}
+.side-indicator{position:absolute;left:0;top:0;width:48px;height:48px;border-radius:5px;z-index:1;
+  pointer-events:none;transform:translate(5px,5px);
+  background:linear-gradient(160deg,var(--btnbg),var(--btnbg2));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);
+  transition:transform .38s cubic-bezier(.22,1,.36,1),width .38s cubic-bezier(.22,1,.36,1),height .38s cubic-bezier(.22,1,.36,1)}
+.side-indicator.noanim{transition:none}
+.side-indicator::before{content:"";position:absolute;left:-8px;top:50%;transform:translateY(-50%);
+  width:3.5px;height:26px;border-radius:99px;background:linear-gradient(180deg,var(--accent),var(--accent2))}
 .side{position:relative;width:48px;height:48px;flex:none;border-radius:5px;background:rgba(12,12,16,.50);display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:2px;color:#e8e8ee;text-shadow:0 1px 6px rgba(0,0,0,.85);font-size:9.5px;font-weight:750}
-.side svg{width:28px;height:28px;transform-origin:50% 50%}
+.side svg{position:relative;z-index:2;width:28px;height:28px;transform-origin:50% 50%}
 @keyframes sideIconSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .side.active svg{animation:sideIconSpin 3.2s linear infinite}
-.side.active{background:linear-gradient(160deg,var(--btnbg),var(--btnbg2));color:#fff;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.side.active::before{content:"";position:absolute;left:-8px;top:50%;transform:translateY(-50%);
-  width:3.5px;height:26px;border-radius:99px;background:linear-gradient(180deg,var(--accent),var(--accent2))}
+.side{transition:color .25s ease}
+.side.active{color:#fff}
 .sidefoot{margin-top:auto;text-align:center;font-size:9.5px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.9);font-weight:700;line-height:1.5}
 
 .panels{flex:1;min-width:0;min-height:0;position:relative;text-shadow:0 1px 6px rgba(0,0,0,.85)}
@@ -318,7 +324,7 @@ body:not(.pc) .window{width:100%;height:100%}
 body:not(.pc) .winbody{flex-direction:column-reverse}
 body:not(.pc) .sidebar{width:auto;flex-direction:row;padding:8px;border-right:0;border-top:1px solid var(--line)}
 body:not(.pc) .sidebar{justify-content:space-around}body:not(.pc) .side{width:54px;height:54px}
-body:not(.pc) .side.active::before{display:none}
+body:not(.pc) .side-indicator::before{display:none}
 body:not(.pc) .sidefoot{display:none}
 body:not(.pc) .setgrid{grid-template-columns:1fr}
 body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
@@ -354,6 +360,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
 
     <div class="winbody">
       <nav class="sidebar" aria-label="Tabs">
+        <div class="side-indicator" id="sideIndicator" aria-hidden="true"></div>
         <button class="side active" data-tab="home" aria-label="Home" title="Home">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
         </button>
@@ -610,10 +617,20 @@ codeEl.addEventListener("keydown",function(e){
 });
 
 /* ---------- sidebar tabs ---------- */
+function moveSideIndicator(instant){
+  var ind=$("sideIndicator"),act=document.querySelector(".side.active");
+  if(!ind||!act)return;
+  if(instant)ind.classList.add("noanim");
+  ind.style.width=act.offsetWidth+"px";
+  ind.style.height=act.offsetHeight+"px";
+  ind.style.transform="translate("+act.offsetLeft+"px,"+act.offsetTop+"px)";
+  if(instant){void ind.offsetWidth;ind.classList.remove("noanim")}
+}
 function switchTab(name){
   currentTab=name;
   document.querySelectorAll(".side").forEach(function(t){t.classList.toggle("active",t.dataset.tab===name)});
   document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("active",p.id==="panel-"+name)});
+  moveSideIndicator(false);
   if(name==="console"){logEl.scrollTop=logEl.scrollHeight}
 }
 document.querySelectorAll(".side").forEach(function(t){
@@ -632,6 +649,7 @@ function openFromFloat(){
   $("window").classList.remove("closed");
   $("window").classList.remove("minimized");
   $("btnReopen").classList.remove("show");
+  moveSideIndicator(true);
   log("[Null X] Window opened","info");
 }
 $("btnMinimize").addEventListener("click",function(){
@@ -1052,6 +1070,7 @@ function applyLayout(){
   var cf=Math.max(9,Math.min(13,(stageH-132)/(14*1.55)));
   document.documentElement.style.setProperty("--codefont",cf.toFixed(2)+"px");
   document.body.dataset.fit=fit.toFixed(3);
+  moveSideIndicator(true);
   var b=$("btnLandscape");
   b.textContent=forceLand?"横画面 ON":"横画面 OFF";
   b.setAttribute("aria-pressed",forceLand?"true":"false");
