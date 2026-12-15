@@ -875,8 +875,7 @@ $("homeSaveClose").addEventListener("click",closeHomeSaveModal);
 $("homeSaveModal").addEventListener("click",function(e){if(e.target===this)closeHomeSaveModal()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeHomeSaveModal()});
 $("btnHomeSave").addEventListener("click",function(){
-  var name=$("homeSaveName").value.trim(),code=$("homeSaveScript").value;
-  if(!name){$("homeSaveName").focus();return}
+  var name=$("homeSaveName").value.trim()||"Nameless",code=$("homeSaveScript").value;
   if(!code.trim()){$("homeSaveScript").focus();return}
   var list=loadSaved().filter(function(x){return x.name!==name});
   list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:name,code:code,savedAt:Date.now()});
