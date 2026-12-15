@@ -1279,8 +1279,6 @@ var uiScale=0.85;
 try{localStorage.removeItem("nullx-ui-size")}catch(e){}
 /* ---------- key gate: valid 24h, no gate until expiry (simulation) ---------- */
 (function(){
-  /* v127: key gate temporarily removed - loading goes straight to the UI */
-  $("keyGate").classList.add("hide");return;
   var cpHash=new URLSearchParams(location.search).get("hash");
   if(cpHash){location.replace("key/?v=123&hash="+encodeURIComponent(cpHash));return}
   var input=$("gateKeyInput"),field=$("keyField");
@@ -1395,9 +1393,9 @@ function applyBg(url){
     var probe=new Image();
     probe.onerror=function(){
       if(!bgEnabled||currentBg!==url)return;
-      try{localStorage.removeItem("nullx-bg")}catch(e){}
-      if($("bgUrl").value.trim()===url)$("bgUrl").value="";
-      applyBg(DEFAULT_BG);
+      /* v127: display fallback only; saved URL and input stay so it survives reloads/versions */
+      var w=$("window");w.style.backgroundImage="url('"+DEFAULT_BG+"')";
+      document.documentElement.style.setProperty("--keybg","url('"+DEFAULT_BG+"')");
     };
     probe.src=url;
   }
@@ -1417,7 +1415,7 @@ function setBg(url,save,keepEnabled){
 }
 try{
   var savedBg=localStorage.getItem("nullx-bg");
-  if(savedBg&&(savedBg.indexOf("i.pinimg.com")>=0||!/^(https?:\/\/|data:image\/)/.test(savedBg))){localStorage.removeItem("nullx-bg");savedBg=null}
+  if(savedBg&&!/^(https?:\/\/|data:image\/)/.test(savedBg))savedBg=null; /* v127: keep saved URL as-is (pinimg too), never wipe it on load */
   if(savedBg){currentBg=savedBg;$("bgUrl").value=savedBg}
   var savedBgOn=localStorage.getItem("nullx-bg-enabled-v108");
   if(savedBgOn!==null)bgEnabled=savedBgOn==="1";
@@ -1429,6 +1427,7 @@ $("bgSwitch").addEventListener("click",function(){
   toast(bgEnabled?"背景 ON":"背景 OFF");
 });
 var bgUrlTimer=null;
+$("bgUrl").addEventListener("change",function(){var url=$("bgUrl").value.trim();try{if(/^https?:\/\//.test(url))localStorage.setItem("nullx-bg",url)}catch(e){}});
 $("bgUrl").addEventListener("input",function(){
   var url=$("bgUrl").value.trim();
   try{if(/^https?:\/\//.test(url))localStorage.setItem("nullx-bg",url);else if(!url)localStorage.removeItem("nullx-bg")}catch(e){}
@@ -1497,7 +1496,7 @@ window.addEventListener("pagehide",function(){
     localStorage.setItem("nullx-anti-afk",$("antiAfkSwitch").getAttribute("aria-checked")==="true"?"1":"0");
     localStorage.setItem("nullx-bg-enabled-v108",bgEnabled?"1":"0");
     var u=$("bgUrl").value.trim();
-    if(/^https?:\/\//.test(u))localStorage.setItem("nullx-bg",u);else if(!u)localStorage.removeItem("nullx-bg");
+    if(/^https?:\/\//.test(u))localStorage.setItem("nullx-bg",u); /* v127: pagehide never deletes saved bg */
     if($("btnColor").value&&$("btnColor").value.toLowerCase()!=="#7c5cff")localStorage.setItem("nullx-btn-color",$("btnColor").value);
     localStorage.setItem("loxd-force-land",forceLand?"1":"0");
     localStorage.setItem("loxd-flip-land",flipLand?"1":"0");
