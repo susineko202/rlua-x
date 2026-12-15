@@ -358,6 +358,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
         <section class="panel active" id="panel-home" aria-label="Home">
           <div class="scroll">
             <div class="homehead"><h2>Home</h2><span id="savedCount">Saved Scripts</span></div>
+            <input class="search" id="savedSearch" type="search" placeholder="保存したスクリプトを検索…" aria-label="保存したスクリプトを検索">
             <div class="savedlist" id="savedList"></div>
             <div class="savedempty" id="savedEmpty">まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで</div>
           </div>
@@ -715,9 +716,14 @@ function fmtDate(ts){
   return d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
 }
 function renderSaved(){
-  var list=loadSaved(),wrap=$("savedList");
+  var all=loadSaved(),wrap=$("savedList");
+  var q=($("savedSearch").value||"").trim().toLowerCase();
+  var list=q?all.filter(function(item){
+    return (String(item.name||"")+" "+String(item.code||"")).toLowerCase().indexOf(q)!==-1;
+  }):all;
   wrap.innerHTML="";
-  $("savedCount").textContent="Saved Scripts · "+list.length;
+  $("savedCount").textContent=q?("Saved Scripts · "+list.length+" / "+all.length):("Saved Scripts · "+all.length);
+  $("savedEmpty").innerHTML=all.length&&q?"見つからんかった<br>検索の文字を変えてみて":"まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで";
   $("savedEmpty").style.display=list.length?"none":"block";
   list.forEach(function(item){
     var lines=String(item.code||"").split("\n").length;
@@ -751,6 +757,7 @@ $("btnSave").addEventListener("click",function(){
   storeSaved(list);renderSaved();
   log("[Null X] Saved "+name+" to Home","ok");toast(name+" をHomeに保存した");
 });
+$("savedSearch").addEventListener("input",renderSaved);
 renderSaved();
 
 /* ---------- script hub ---------- */
