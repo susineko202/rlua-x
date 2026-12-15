@@ -94,7 +94,7 @@ body.rotated.flip .stage{transform:translate(-50%,-50%) rotate(-90deg) scale(var
 .window{
   position:absolute;inset:0;width:100%;height:100%;
   background:#0b0b10 center/cover no-repeat;
-  border:0;border-radius:0;overflow:hidden;box-shadow:none;
+  border:0;border-radius:5px;overflow:hidden;box-shadow:none;
   display:flex;flex-direction:column;
 }
 .window.minimized{height:auto}
@@ -653,9 +653,11 @@ $("btnClose").addEventListener("click",function(){
       else{lx=dy;ly=-dx}
     }
     var fit=window.__nullxFit||1;lx/=fit;ly/=fit;
-    var maxL=stage.clientWidth-btn.offsetWidth,maxT=stage.clientHeight-btn.offsetHeight;
-    btn.style.left=Math.max(4,Math.min(maxL-4,drag.left+lx))+"px";
-    btn.style.top=Math.max(4,Math.min(maxT-4,drag.top+ly))+"px";
+    var keep=16;
+    var minL=keep-btn.offsetWidth,maxL=stage.clientWidth-keep;
+    var minT=keep-btn.offsetHeight,maxT=stage.clientHeight-keep;
+    btn.style.left=Math.max(minL,Math.min(maxL,drag.left+lx))+"px";
+    btn.style.top=Math.max(minT,Math.min(maxT,drag.top+ly))+"px";
     btn.style.bottom="auto";
   });
   function endDrag(e){
