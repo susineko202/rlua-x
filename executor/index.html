@@ -1291,7 +1291,7 @@ try{localStorage.removeItem("nullx-ui-size")}catch(e){}
 /* ---------- key gate: valid 24h, no gate until expiry (simulation) ---------- */
 (function(){
   var cpHash=new URLSearchParams(location.search).get("hash");
-  if(cpHash){location.replace("key/?v=122&hash="+encodeURIComponent(cpHash));return}
+  if(cpHash){location.replace("key/?v=123&hash="+encodeURIComponent(cpHash));return}
   var input=$("gateKeyInput"),field=$("keyField");
   var KEY_TTL=24*60*60*1000;
   function nullxKeyFor(offsetDays){
@@ -1332,8 +1332,8 @@ try{localStorage.removeItem("nullx-ui-size")}catch(e){}
   input.addEventListener("keydown",function(e){if(e.key==="Enter")verify()});
   input.addEventListener("input",function(){field.classList.remove("err")});
   $("btnGetKey").addEventListener("click",function(){
-    var w=window.open("key/?v=122","_blank");
-    if(!w)location.href="key/?v=122";
+    var w=window.open("key/?v=123","_blank");
+    if(!w)location.href="key/?v=123";
   });
 })();
 
