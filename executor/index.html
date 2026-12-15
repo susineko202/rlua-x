@@ -240,6 +240,19 @@ body.desktop .card{height:130px;min-height:130px}
 .savedmain p{margin:4px 0 0;font-size:11px;color:var(--sub);line-height:1.4}
 .savedbtns{flex:none;display:flex;flex-direction:column;gap:6px}
 .savedbtns .btn{min-height:32px;padding:0 11px;font-size:11.5px}
+.homesearchrow{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}
+.homesearchrow .search{flex:1;min-width:0;margin-bottom:0}
+.homesavebtn{flex:none;min-height:44px;padding:0 18px;border-radius:5px;border:1px solid transparent;
+  background:linear-gradient(135deg,var(--btnbg),var(--btnbg2));color:#fff;font-size:13px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 16px rgba(255,255,255,.28)}
+.homesaveform{display:flex;flex-direction:column;gap:7px}
+.homesaveform label{font-size:11.5px;font-weight:750;color:var(--sub);margin-top:3px}
+.homesaveinput{width:100%;height:44px;min-height:44px;border-radius:5px;border:1px solid var(--line2);
+  background:rgba(0,0,0,.50);padding:0 13px;font-size:13px;color:#fff;outline:0;resize:none}
+textarea.homesaveinput{padding-top:12px;padding-bottom:12px;line-height:1.4}
+.homesaveinput:focus{border-color:var(--accent)}
+.homesaveinput::placeholder{color:var(--dim)}
+.homesaveform .btn.execute{min-height:42px;margin-top:9px;width:100%}
 .savedempty{display:none;text-align:center;color:var(--sub);padding:34px 12px;font-size:13px;line-height:1.7;background:var(--panel);border:1px dashed var(--line2);border-radius:5px}
 body:not(.pc) .savedlist{grid-template-columns:1fr}
 /* console */
@@ -383,7 +396,10 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
         <!-- Home / saved scripts -->
         <section class="panel active" id="panel-home" aria-label="Home">
           <div class="scroll">
-            <input class="search" id="savedSearch" type="search" placeholder="保存したスクリプトを検索…" aria-label="保存したスクリプトを検索">
+            <div class="homesearchrow">
+              <input class="search" id="savedSearch" type="search" placeholder="保存したスクリプトを検索…" aria-label="保存したスクリプトを検索">
+              <button class="homesavebtn" id="btnHomeSaveOpen" aria-label="スクリプトを保存">＋ 保存</button>
+            </div>
             <div class="savedlist" id="savedList"></div>
             <div class="savedempty" id="savedEmpty">まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで</div>
           </div>
@@ -494,6 +510,19 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
         <button class="btn" id="hubCopySource">ソースコードコピー</button>
       </div>
       <div class="modalnote" id="hubModalNote">難読化されてるからソースコードコピーは無し</div>
+    </div>
+  </div>
+  <div class="modalwrap" id="homeSaveModal" role="dialog" aria-modal="true" aria-labelledby="homeSaveTitle">
+    <div class="modal">
+      <div class="modalhead"><h3 id="homeSaveTitle">スクリプトを保存</h3>
+        <button class="modalx" id="homeSaveClose" aria-label="閉じる">×</button></div>
+      <div class="homesaveform">
+        <label for="homeSaveName">名前</label>
+        <input class="homesaveinput" id="homeSaveName" type="text" placeholder="スクリプト名" autocomplete="off">
+        <label for="homeSaveScript">Script</label>
+        <textarea class="homesaveinput" id="homeSaveScript" placeholder="スクリプトを貼り付けてください" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+        <button class="btn execute" id="btnHomeSave">Save</button>
+      </div>
     </div>
   </div>
 </div>
@@ -836,6 +865,25 @@ $("btnSave").addEventListener("click",function(){
 });
 $("savedSearch").addEventListener("input",renderSaved);
 renderSaved();
+function openHomeSaveModal(){
+  $("homeSaveModal").classList.add("show");
+  setTimeout(function(){$("homeSaveName").focus()},30);
+}
+function closeHomeSaveModal(){$("homeSaveModal").classList.remove("show")}
+$("btnHomeSaveOpen").addEventListener("click",openHomeSaveModal);
+$("homeSaveClose").addEventListener("click",closeHomeSaveModal);
+$("homeSaveModal").addEventListener("click",function(e){if(e.target===this)closeHomeSaveModal()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeHomeSaveModal()});
+$("btnHomeSave").addEventListener("click",function(){
+  var name=$("homeSaveName").value.trim(),code=$("homeSaveScript").value;
+  if(!name){$("homeSaveName").focus();return}
+  if(!code.trim()){$("homeSaveScript").focus();return}
+  var list=loadSaved().filter(function(x){return x.name!==name});
+  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:name,code:code,savedAt:Date.now()});
+  storeSaved(list);$("savedSearch").value="";renderSaved();closeHomeSaveModal();
+  $("homeSaveName").value="";$("homeSaveScript").value="";
+  log("[Null X] Saved "+name+" to Home","ok");
+});
 
 /* ---------- script hub ---------- */
 var SCRIPTS=[
