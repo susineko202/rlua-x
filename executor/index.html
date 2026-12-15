@@ -354,7 +354,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
   box-shadow:0 30px 80px rgba(0,0,0,.72),0 0 64px rgba(124,92,255,.28)}
 .keycard::before{content:"";position:absolute;inset:0;background-image:var(--keybg,none);
   background-size:cover;background-position:center;opacity:.45;pointer-events:none}
-.keyleft{position:relative;width:36%;flex:none;padding:32px 30px;display:flex;flex-direction:column;
+.keyleft{position:relative;width:36%;flex:none;padding:32px 30px;display:flex;flex-direction:column;overflow:hidden;
   background:linear-gradient(160deg,rgba(92,62,205,.80),rgba(28,18,78,.90));
   border-right:1px solid rgba(212,175,55,.38)}
 .keylogo{display:flex;align-items:center;gap:13px}
@@ -365,8 +365,8 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
 .keylogo .kname b{color:#d4af37;font-weight:850}
 .keyexec{margin-top:12px;font-size:12px;font-weight:750;letter-spacing:6px;color:#e6c877}
 .keyline{margin-top:20px;height:1px;background:linear-gradient(90deg,rgba(212,175,55,.85),rgba(212,175,55,0))}
-.keyq{margin-top:auto;font-size:118px;line-height:.8;font-weight:900;color:rgba(255,255,255,.10)}
-.keyfoot{margin-top:10px;font-size:12px;font-weight:700;letter-spacing:3px;color:rgba(255,255,255,.78)}
+.keyq{position:absolute;left:10px;bottom:-30px;font-size:185px;line-height:.78;font-weight:900;color:rgba(255,255,255,.10);pointer-events:none}
+.keyfoot{position:relative;z-index:1;margin-top:auto;font-size:12px;font-weight:700;letter-spacing:3px;color:rgba(255,255,255,.78)}
 .keyright{position:relative;flex:1;min-width:0;padding:40px 42px;display:flex;flex-direction:column;justify-content:center;
   background:rgba(10,10,16,.74)}
 .keyright h2{margin:0 0 26px;font-size:34px;font-weight:850;letter-spacing:.2px;text-shadow:0 2px 12px rgba(0,0,0,.7)}
