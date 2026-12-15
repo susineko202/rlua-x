@@ -95,7 +95,8 @@ body.rotated.flip .stage{transform:translate(-50%,-50%) rotate(-90deg) scale(var
 .window{
   position:absolute;inset:0;width:100%;height:100%;
   background:#0b0b10 center/cover no-repeat;
-  border:0;border-radius:10px;overflow:hidden;box-shadow:none;
+  border:1px solid rgba(255,255,255,.65);border-radius:10px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.45);
   display:flex;flex-direction:column;
 }
 .window.minimized{height:auto}
