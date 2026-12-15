@@ -1290,6 +1290,8 @@ var uiScale=0.85;
 try{localStorage.removeItem("nullx-ui-size")}catch(e){}
 /* ---------- key gate: valid 24h, no gate until expiry (simulation) ---------- */
 (function(){
+  var cpHash=new URLSearchParams(location.search).get("hash");
+  if(cpHash){location.replace("key/?hash="+encodeURIComponent(cpHash));return}
   var input=$("gateKeyInput"),field=$("keyField");
   var KEY_TTL=24*60*60*1000;
   function nullxKeyFor(offsetDays){
@@ -1330,8 +1332,8 @@ try{localStorage.removeItem("nullx-ui-size")}catch(e){}
   input.addEventListener("keydown",function(e){if(e.key==="Enter")verify()});
   input.addEventListener("input",function(){field.classList.remove("err")});
   $("btnGetKey").addEventListener("click",function(){
-    var w=window.open("https://link-hub.net/7154401/fj9JE0Uqit7K","_blank");
-    if(!w)location.href="https://link-hub.net/7154401/fj9JE0Uqit7K";
+    var w=window.open("key/","_blank");
+    if(!w)location.href="key/";
   });
 })();
 
@@ -1364,7 +1366,7 @@ try{localStorage.removeItem("nullx-ui-size")}catch(e){}
   $("btnRejoinServer").addEventListener("click",function(){simServer(this,"Rejoin Server","Rejoining...")});
   $("btnServerHop").addEventListener("click",function(){simServer(this,"Server Hop","Hopping...")});
   $("btnResetKey").addEventListener("click",function(){
-    try{localStorage.removeItem("nullx-key");localStorage.removeItem("nullx-key-expires")}catch(e){}
+    try{localStorage.removeItem("nullx-key");localStorage.removeItem("nullx-key-expires");localStorage.removeItem("nullx-checkpoint-start");localStorage.removeItem("nullx-checkpoint-step");localStorage.removeItem("nullx-checkpoint-until")}catch(e){}
     $("gateKeyInput").value="";
     $("keyField").classList.remove("err");
     $("window").classList.add("closed");

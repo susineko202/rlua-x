@@ -5,40 +5,66 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff;background:radial-gradient(900px 520px at 50% -10%,rgba(212,175,55,.20),transparent 60%),linear-gradient(160deg,#17171d,#08080b 70%);display:grid;place-items:center;padding:22px}
-.card{width:min(520px,100%);border:1px solid rgba(212,175,55,.45);border-radius:18px;padding:34px 30px;background:rgba(16,16,22,.88);box-shadow:0 24px 70px rgba(0,0,0,.55)}
-.logo{display:flex;align-items:center;gap:12px;font-size:30px;font-weight:850}
+.card{width:min(520px,100%);border:1px solid rgba(212,175,55,.45);border-radius:18px;padding:34px 30px;background:rgba(16,16,22,.88);box-shadow:0 24px 70px rgba(0,0,0,.55);text-align:center}
+.logo{display:flex;align-items:center;justify-content:center;gap:12px;font-size:30px;font-weight:850}
 .logo .mark{width:52px;height:52px;border-radius:11px;display:grid;place-items:center;background:#101016;border:1px solid rgba(212,175,55,.5);font-size:19px;color:#f5f7fc}
 .logo b{color:#d4af37}.exec{margin-top:8px;font-size:11px;font-weight:750;letter-spacing:6px;color:#e6c877}
-.line{height:1px;margin:22px 0;background:linear-gradient(90deg,rgba(212,175,55,.85),transparent)}
-.step{display:inline-block;padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.55);color:#f0d894;font-size:13px;font-weight:800}
-h1{margin:18px 0 8px;font-size:32px}p{margin:0;color:rgba(255,255,255,.72);line-height:1.6}
-button,a.btn{width:100%;height:56px;margin-top:16px;border-radius:9px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
-#get{border:0;color:#171207;background:linear-gradient(135deg,#f0d894,#d4af37)}
-#get:disabled{opacity:.65;cursor:wait}
-.bar{height:8px;margin-top:18px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;display:none}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d4af37,#f0d894);transition:width .2s}
-.keybox{display:none;margin-top:20px;padding:18px;border-radius:10px;background:#0b0b10;border:1px dashed rgba(212,175,55,.65);text-align:center}
+.line{height:1px;margin:22px 0;background:linear-gradient(90deg,transparent,rgba(212,175,55,.85),transparent)}
+.dots{font-size:30px;letter-spacing:10px;margin:10px 0 4px;color:#f0d894}
+.count{color:#aaa;font-size:13px;margin-bottom:16px}
+.lead{color:#ccc;line-height:1.8;margin:0 0 18px}
+button,a.btn{width:100%;height:56px;margin-top:16px;border-radius:9px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;font-family:inherit}
+.main{border:0;color:#171207;background:linear-gradient(135deg,#f0d894,#d4af37)}
+.keybox{margin-top:20px;padding:18px;border-radius:10px;background:#0b0b10;border:1px dashed rgba(212,175,55,.65);text-align:center}
 .keybox small{display:block;color:rgba(255,255,255,.6);letter-spacing:2px;font-weight:700}
 #key{margin-top:8px;font-size:clamp(19px,5vw,25px);font-weight:850;letter-spacing:1px;word-break:break-all;user-select:all}
 #copy{border:1px solid rgba(255,255,255,.25);background:#1c1c26;color:#fff}
 .back{border:1px solid rgba(212,175,55,.45);color:#f0d894;background:transparent}
-.note{margin-top:16px;font-size:13px;text-align:center}
+.note{margin-top:16px;font-size:13px;color:rgba(255,255,255,.6);line-height:1.7}
+.hide{display:none!important}
 </style></head><body>
 <main class="card">
   <div class="logo"><span class="mark">&lt;/&gt;?</span><span>Null <b>X</b></span></div>
-  <div class="exec">EXECUTOR</div><div class="line"></div>
-  <span class="step">STEP 1 / 1</span>
-  <h1>Get Key</h1>
-  <p>ボタンを押すだけでKeyを取得できます。</p>
-  <button id="get">Keyを取得</button>
-  <div class="bar" id="bar"><i id="fill"></i></div>
-  <div class="keybox" id="keybox"><small>YOUR KEY</small><div id="key"></div>
-    <button id="copy">Keyをコピー</button>
-    <a class="btn back" href="../?v=119">Null Xに戻る</a>
-  </div>
-  <p class="note">Keyは24時間有効です。</p>
+  <div class="exec">KEY SYSTEM</div><div class="line"></div>
+
+  <!-- LOXD Free flow, 1 checkpoint:
+       start (0/1) -> Get Free Key -> checkpoint -> return with hash
+       -> Checkpoint reached / Continue -> done (1/1) -> Show Key -> key -->
+  <section id="viewStart" class="hide">
+    <div class="dots">○</div>
+    <div class="count">Checkpoints: 0 / 1</div>
+    <p class="lead">Get your free Null X key here.</p>
+    <button class="main" id="btnStart">Get Free Key</button>
+    <p class="note">Press the button and complete the checkpoint.<br>You will return here automatically.</p>
+  </section>
+
+  <section id="viewPass" class="hide">
+    <div class="dots">○</div>
+    <div class="count">Checkpoints: 0 / 1</div>
+    <p class="lead">Checkpoint reached!<br>Tap Continue to count this checkpoint.</p>
+    <button class="main" id="btnContinue">Continue</button>
+  </section>
+
+  <section id="viewDone" class="hide">
+    <div class="dots">●</div>
+    <div class="count">Checkpoints: 1 / 1</div>
+    <button class="main" id="btnShow">Show Key</button>
+    <p class="note">One last step — press the button to reveal your key.</p>
+  </section>
+
+  <section id="viewKey" class="hide">
+    <div class="dots">●</div>
+    <div class="count">Checkpoints: 1 / 1</div>
+    <div class="keybox"><small>YOUR KEY</small><div id="key"></div>
+      <button id="copy">Copy Key</button>
+      <a class="btn back" href="../?v=121">Null Xに戻る</a>
+    </div>
+    <p class="note">Keyは24時間有効です。</p>
+  </section>
 </main>
 <script>
+var CHECKPOINT_URL="https://link-hub.net/7154401/fj9JE0Uqit7K";
+var K_START="nullx-checkpoint-start",K_STEP="nullx-checkpoint-step",K_UNTIL="nullx-checkpoint-until";
 function nullxKeyFor(offsetDays){
   var now=new Date(Date.now()+9*60*60*1000+(offsetDays||0)*24*60*60*1000);
   var date=now.getUTCFullYear()+"-"+String(now.getUTCMonth()+1).padStart(2,"0")+"-"+String(now.getUTCDate()).padStart(2,"0");
@@ -48,23 +74,47 @@ function nullxKeyFor(offsetDays){
   for(var j=0;j<12;j++){h^=h<<13;h^=h>>>17;h^=h<<5;out+=chars[(h>>>0)%chars.length]}
   return "NULLX-"+out.slice(0,4)+"-"+out.slice(4,8)+"-"+out.slice(8,12);
 }
-var get=document.getElementById("get"),bar=document.getElementById("bar"),fill=document.getElementById("fill");
-get.addEventListener("click",function(){
-  get.disabled=true;get.textContent="Keyを生成中...";bar.style.display="block";
-  var start=Date.now();
-  var t=setInterval(function(){
-    var p=Math.min(100,Math.round((Date.now()-start)/25));
-    fill.style.width=p+"%";
-    if(p>=100){clearInterval(t);
-      document.getElementById("key").textContent=nullxKeyFor(0);
-      document.getElementById("keybox").style.display="block";
-      get.style.display="none";bar.style.display="none";
-    }
-  },50);
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function del(k){try{localStorage.removeItem(k)}catch(e){}}
+function show(id){
+  ["viewStart","viewPass","viewDone","viewKey"].forEach(function(x){
+    document.getElementById(x).classList.toggle("hide",x!==id);
+  });
+}
+/* expired checkpoint state resets, like LOXD Free */
+var until=Number(get(K_UNTIL)||0);if(until&&until<=Date.now()){del(K_STEP);del(K_UNTIL);del(K_START)}
+var step=Number(get(K_STEP)||0);
+var hash=new URLSearchParams(location.search).get("hash")||"";
+if(step>=1){
+  show("viewDone");
+}else if(hash&&get(K_START)){
+  /* returned from the checkpoint: opening alone does not count it */
+  show("viewPass");
+}else{
+  if(hash){try{history.replaceState(null,"",location.pathname)}catch(e){}}
+  show("viewStart");
+}
+document.getElementById("btnStart").addEventListener("click",function(){
+  set(K_START,String(Date.now()));
+  set(K_STEP,"0");
+  location.href=CHECKPOINT_URL;
+});
+document.getElementById("btnContinue").addEventListener("click",function(){
+  if(!get(K_START)){show("viewStart");return}
+  del(K_START);
+  set(K_STEP,"1");
+  set(K_UNTIL,String(Date.now()+24*60*60*1000));
+  try{history.replaceState(null,"",location.pathname)}catch(e){}
+  show("viewDone");
+});
+document.getElementById("btnShow").addEventListener("click",function(){
+  document.getElementById("key").textContent=nullxKeyFor(0);
+  show("viewKey");
 });
 document.getElementById("copy").addEventListener("click",function(){
   var k=document.getElementById("key").textContent,btn=this;
-  function done(){btn.textContent="コピーした";setTimeout(function(){btn.textContent="Keyをコピー"},1600)}
+  function done(){btn.textContent="Copied!";setTimeout(function(){btn.textContent="Copy Key"},1600)}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(k).then(done).catch(function(){fallback()})}else fallback();
   function fallback(){var ta=document.createElement("textarea");ta.value=k;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done()}
 });
