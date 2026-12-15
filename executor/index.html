@@ -652,8 +652,16 @@ $("btnClose").addEventListener("click",function(){
       else{lx=dy;ly=-dx}
     }
     var fit=window.__nullxFit||1;lx/=fit;ly/=fit;
-    btn.style.left=(drag.left+lx)+"px";
-    btn.style.top=(drag.top+ly)+"px";
+    var nl=drag.left+lx,nt=drag.top+ly;
+    /* PC only: stage is a centered 844x390 window with overflow hidden,
+       so dragging past its edge made the button vanish. Keep it fully
+       inside the PC window. Mobile keeps no limit (user request). */
+    if(window.__nullxIsPC){
+      nl=Math.max(0,Math.min(stage.clientWidth-btn.offsetWidth,nl));
+      nt=Math.max(0,Math.min(stage.clientHeight-btn.offsetHeight,nt));
+    }
+    btn.style.left=nl+"px";
+    btn.style.top=nt+"px";
     btn.style.bottom="auto";
   }
   function endDrag(id){
@@ -1003,6 +1011,17 @@ function applyLayout(){
     stage.style.width=vw+"px";stage.style.height=vh+"px";fit=1;
   }
   window.__nullxFit=fit;
+  window.__nullxIsPC=isPC;
+  if(isPC){
+    /* If it was left outside (e.g. dragged off on mobile, then resized
+       to PC), pull it back inside the PC window so it stays reachable. */
+    var rb=$("btnReopen");
+    if(rb.style.left){
+      var cl=Math.max(0,Math.min(stage.clientWidth-rb.offsetWidth,parseFloat(rb.style.left)||0));
+      var ct=Math.max(0,Math.min(stage.clientHeight-rb.offsetHeight,parseFloat(rb.style.top)||0));
+      rb.style.left=cl+"px";rb.style.top=ct+"px";
+    }
+  }
   document.documentElement.style.setProperty("--fit",fit);
   /* editor font sized so ~14 lines show at any stage height (mobile) */
   var stageH=isPC?390:(forceLand&&portrait?vw:vh);
