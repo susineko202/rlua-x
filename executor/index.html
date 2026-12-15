@@ -525,7 +525,6 @@ body:not(.pc) .loadpct{font-size:28px}
               <button class="homesavebtn" id="btnHomeSaveOpen" aria-label="スクリプトを保存">＋ 保存</button>
             </div>
             <div class="savedlist" id="savedList"></div>
-            <div class="savedempty" id="savedEmpty">まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで</div>
           </div>
         </section>
 
@@ -1040,8 +1039,6 @@ function renderSaved(){
     return (b.savedAt||0)-(a.savedAt||0);
   });
   wrap.innerHTML="";
-  $("savedEmpty").innerHTML=all.length&&q?"見つからんかった<br>検索の文字を変えてみて":"まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで";
-  $("savedEmpty").style.display=list.length?"none":"block";
   list.forEach(function(item){
     var lines=String(item.code||"").split("\n").length;
     var card=document.createElement("div");card.className="savedcard";card.setAttribute("role","button");
