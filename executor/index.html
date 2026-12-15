@@ -102,6 +102,10 @@ body.rotated.flip .stage{transform:translate(-50%,-50%) rotate(-90deg) scale(var
 .window.minimized{height:auto}
 .window.minimized .winbody{display:none}
 .window.closed{display:none}
+.window{transform-origin:center center}
+.window.zoom-open{animation:windowZoomOpen .45s cubic-bezier(.22,1,.36,1)}
+@keyframes windowZoomOpen{from{transform:scale(.68);opacity:0}60%{opacity:1}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.window.zoom-open{animation:none}}
 
 .topbar{flex:none;height:32px;display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;
   background:transparent;border-bottom:1px solid var(--line);text-shadow:0 1px 6px rgba(0,0,0,.85)}
@@ -845,8 +849,12 @@ function hideToFloat(msg){
   if(msg)toast(msg);
 }
 function openFromFloat(){
-  $("window").classList.remove("closed");
-  $("window").classList.remove("minimized");
+  var w=$("window");
+  w.classList.remove("closed");
+  w.classList.remove("minimized");
+  w.classList.remove("zoom-open");
+  void w.offsetWidth;
+  w.classList.add("zoom-open");
   $("btnReopen").classList.remove("show");
   moveSideIndicator(true);
   log("[Null X] Window opened","info");
