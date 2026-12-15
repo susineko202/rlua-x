@@ -768,9 +768,24 @@ document.querySelectorAll(".side").forEach(function(t){
 $("miniConsole").addEventListener("click",function(){switchTab("console")});
 
 /* ---------- floating △ button: open / minimize / close ---------- */
+/* PC: the stage is a centered 850x450 frame, so stage coordinates put
+   the button mid-screen (or wherever a mobile drag left it). Place it
+   at the viewport's top center instead, converting back into stage
+   coordinates. Dragging afterwards still works with no limits. */
+function placeFloatTopCenterPC(){
+  if(!window.__nullxIsPC)return;
+  var btn=$("btnReopen"),stage=$("stage"),fit=window.__nullxFit||1;
+  var sr=stage.getBoundingClientRect();
+  var vw=window.visualViewport?window.visualViewport.width:window.innerWidth;
+  btn.style.left=((vw/2-24)-sr.left)/fit+"px";
+  btn.style.top=(18-sr.top)/fit+"px";
+  btn.style.bottom="auto";
+}
 function hideToFloat(msg){
   $("window").classList.add("closed");
   $("window").classList.remove("minimized");
+  window.__nullxFloatDragged=false;
+  placeFloatTopCenterPC();
   $("btnReopen").classList.add("show");
   if(msg)toast(msg);
 }
@@ -800,6 +815,7 @@ $("btnClose").addEventListener("click",function(){
     var dx=x-drag.sx,dy=y-drag.sy;
     if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
     if(!drag.moved)return;
+    window.__nullxFloatDragged=true;
     var lx=dx,ly=dy;
     if(document.body.classList.contains("rotated")){
       if(document.body.classList.contains("flip")){lx=-dy;ly=dx}
@@ -1358,6 +1374,10 @@ function applyLayout(){
   var cf=Math.max(9,Math.min(13,(stageH-132)/(14*1.55)));
   document.documentElement.style.setProperty("--codefont",cf.toFixed(2)+"px");
   document.body.dataset.fit=fit.toFixed(3);
+  /* Keep an undragged PC float button pinned to viewport top center
+     across resizes; once the user drags it, leave it where it is. */
+  if(isPC&&$("btnReopen").classList.contains("show")&&!window.__nullxFloatDragged)
+    placeFloatTopCenterPC();
   moveSideIndicator(true);
   var b=$("btnLandscape");
   b.textContent=forceLand?"横画面 ON":"横画面 OFF";
