@@ -342,6 +342,9 @@ body.lightbg .group .bginput::placeholder,body.lightbg .modal .homesaveinput::pl
 body.lightbg .log .time{color:#fff}
 body.lightbg .gutter{color:#fff}
 body.lightbg .codearea textarea::placeholder{color:rgba(255,255,255,.65);-webkit-text-fill-color:rgba(255,255,255,.65)}
+/* background OFF: no bg image anywhere (window / key / loading) */
+body.bgoff .window{background-image:none!important;background-color:#0b0b10!important}
+body.bgoff .keycard::before,body.bgoff .loadcard::before{background-image:none!important}
 /* reopen floating button + toast + hint */
 .reopen{position:absolute;left:calc(50% - 24px);top:18px;width:48px;height:48px;border-radius:5px;display:none;
   align-items:center;justify-content:center;gap:0;padding:0;color:#fff;
@@ -1389,15 +1392,17 @@ function detectBgTone(url){
 }
 function applyBg(url){
   currentBg=url;
+  document.body.classList.toggle("bgoff",!bgEnabled);
+  if(!bgEnabled)document.body.classList.remove("lightbg");
   var w=$("window");
   if(bgEnabled){w.style.backgroundImage="url('"+url.replace(/'/g,"%27")+"')";w.style.backgroundSize="cover";w.style.backgroundPosition="center";w.style.backgroundRepeat="no-repeat"}
-  else{w.style.backgroundImage="none";w.style.backgroundColor="#0b0b10"}
+  else{w.style.backgroundImage="none";w.style.backgroundColor="#0b0b10";w.style.backgroundSize="";w.style.backgroundPosition="";w.style.backgroundRepeat=""}
   document.documentElement.style.setProperty("--keybg",bgEnabled?("url('"+url.replace(/'/g,"%27")+"')"):"none");
   detectBgTone(url);
   if(bgEnabled&&url&&url!==DEFAULT_BG){
     var probe=new Image();
     probe.onerror=function(){
-      if(currentBg!==url)return;
+      if(!bgEnabled||currentBg!==url)return;
       try{localStorage.removeItem("nullx-bg")}catch(e){}
       if($("bgUrl").value.trim()===url)$("bgUrl").value="";
       applyBg(DEFAULT_BG);
@@ -1412,7 +1417,6 @@ function setBgEnabled(on,save){
   if(save){try{localStorage.setItem("nullx-bg-enabled-v108",on?"1":"0")}catch(e){}}
 }
 function setBg(url,save,keepEnabled){
-  if(!bgEnabled&&!keepEnabled)setBgEnabled(true,true);
   applyBg(url);
   if(save){try{
     if(url===DEFAULT_BG)localStorage.removeItem("nullx-bg");
@@ -1440,7 +1444,7 @@ $("bgUrl").addEventListener("input",function(){
   bgUrlTimer=setTimeout(function(){
     var u=$("bgUrl").value.trim();
     if(!u){applyBg(DEFAULT_BG);return}
-    setBg(u,true);log("[Null X] Background applied","info");
+    setBg(u,true,true);if(bgEnabled)log("[Null X] Background applied","info");
   },1200);
 });
 $("bgReset").addEventListener("click",function(){
@@ -1493,6 +1497,9 @@ try{
   var savedAfk=localStorage.getItem("nullx-anti-afk");
   if(savedAfk!==null)$("antiAfkSwitch").setAttribute("aria-checked",savedAfk==="1"?"true":"false");
 }catch(e){}
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"){try{localStorage.setItem("nullx-bg-enabled-v108",bgEnabled?"1":"0")}catch(e){}}
+});
 window.addEventListener("pagehide",function(){
   try{
     localStorage.setItem("nullx-anti-afk",$("antiAfkSwitch").getAttribute("aria-checked")==="true"?"1":"0");
