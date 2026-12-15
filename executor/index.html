@@ -801,10 +801,10 @@ SCRIPTS.forEach(function(s,i){
   var card=document.createElement("article");card.className="card";
   card.dataset.search=s.name.toLowerCase();
   card.innerHTML=
-    '<div class="cardmain"><h3></h3><div class="gamename"></div></div>'+
+    '<div class="cardmain"><h3></h3><span class="tag"></span></div>'+
     '<div class="cardbtns"><button class="btn load">Load</button></div>';
   card.querySelector("h3").textContent=s.name;
-  card.querySelector(".gamename").textContent=s.game||"";
+  card.querySelector(".tag").textContent=s.tag||s.game||"";
   card.querySelector(".load").addEventListener("click",function(){openHubModal(s)});
   hubGrid.appendChild(card);
 });
