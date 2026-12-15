@@ -202,6 +202,7 @@ body.rotated .flipbtn{display:block}
   background:rgba(12,12,16,.50);padding:3px 6px;border-radius:5px !important;overflow-wrap:anywhere}
 .card p{margin:6px 0 0;font-size:11px;line-height:1.45;color:var(--sub);
   display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+body.desktop .card{height:125px;min-height:125px}
 .cardbtns{position:relative;z-index:1;margin-top:auto;display:flex}
 .cardbtns .btn{flex:1;min-height:32px;padding:0 8px;font-size:12px;border-radius:5px}
 .empty{display:none;text-align:center;color:var(--dim);padding:36px 0;font-size:14px}
@@ -1029,6 +1030,7 @@ function applyLayout(){
      so UI fills edge-to-edge with no letterbox margins.
      PC (large landscape): v15 style — fixed 850x450 centered, scale cap 1. */
   var fit=1,stage=$("stage"),isPC=!portrait&&vw>900&&vh>430;
+  document.body.classList.toggle("desktop",isPC);
   if(isPC){
     stage.style.width="850px";stage.style.height="450px";
     fit=Math.min(1,vw/850,vh/450);
