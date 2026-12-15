@@ -713,20 +713,32 @@ $("btnClose").addEventListener("click",function(){
   });
 })();
 
+/* Load an executed script into Editor without switching tabs.
+   Reuses an identical tab; otherwise opens a new Editor tab. */
+function loadExecuted(name,code){
+  for(var i=0;i<files.length;i++){
+    if(files[i].name===name&&files[i].code===code){
+      activeFile=i;codeEl.value=code;renderTabs();renderEditor();return;
+    }
+  }
+  files.push({name:name,code:code});activeFile=files.length-1;
+  codeEl.value=code;renderTabs();renderEditor();
+}
+
 /* ---------- execute (simulated) ---------- */
 function simulateExecute(label){
   var src=codeEl.value.trim();
   if(!src){log("[Null X] Nothing to execute — editor is empty","warn");toast("コードが空やで");return}
   var execName=label||files[activeFile].name;
   notifyExecute(execName);
-  log("[Null X] 実行した: "+execName+" (UI simulation — not injected into Roblox)","info");
+  log("[Null X] Executed: "+execName+" at "+now()+" (simulation — loaded in Editor, not injected into Roblox)","info");
   setTimeout(function(){
     var prints=[],re=/\b(print|warn)\s*\(\s*"([^"\n]*)"/g,m;
     while((m=re.exec(src))!==null)prints.push(m);
     prints.slice(0,8).forEach(function(p){
       log(p[2]||"(empty)",p[1]==="warn"?"warn":"out");
     });
-    log("[Null X] Done (UI simulation — not injected into Roblox)","ok");
+    log("[Null X] Done: "+execName+" at "+now()+" (simulation)","ok");
   },260);
 }
 $("btnExecute").addEventListener("click",function(){simulateExecute()});
@@ -780,7 +792,7 @@ function renderSaved(){
       log("[Null X] Loaded "+item.name+" from Home","info");toast(item.name+" を読み込んだ");
     });
     card.querySelector(".execute").addEventListener("click",function(e){
-      e.stopPropagation();addFile(item.name,item.code);simulateExecute(item.name);
+      e.stopPropagation();loadExecuted(item.name,item.code);simulateExecute(item.name);
     });
     card.querySelector(".del").addEventListener("click",function(e){
       e.stopPropagation();
@@ -810,7 +822,7 @@ var SCRIPTS=[
   source:"-- Grabkick (plain source)\nlocal Players = game:GetService(\"Players\")\nlocal player = Players.LocalPlayer\nprint(\"Grabkick loaded: \" .. player.Name)"}
 ];
 function snippet(s){
-  return "-- "+s.name+"\n-- TODO: paste your loadstring URL here\nloadstring(game:HttpGet(\"YOUR_URL_HERE\"))()";
+  return "-- "+s.name+"\nprint(\""+s.name+" loaded (simulation)\")\n-- TODO: paste your loadstring URL here\nloadstring(game:HttpGet(\"YOUR_URL_HERE\"))()";
 }
 function copyText(text,done){
   function fallback(){
@@ -855,7 +867,7 @@ $("hubModal").addEventListener("click",function(e){if(e.target===this)closeHubMo
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeHubModal()});
 $("hubExec").addEventListener("click",function(){
   var s=hubModalScript;if(!s)return;closeHubModal();
-  addFile(s.file,snippet(s));simulateExecute(s.name);
+  loadExecuted(s.file,snippet(s));simulateExecute(s.name);
 });
 $("hubSave").addEventListener("click",function(){
   var s=hubModalScript;if(!s)return;
