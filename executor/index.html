@@ -390,9 +390,9 @@ body:not(.pc) .perftext{gap:6px;font-size:11px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
 
 /* ================= key gate (before UI) ================= */
-.keygate{position:absolute;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,5,8,.74)}
+.keygate{position:absolute;inset:0;z-index:80;display:grid;place-items:center;background:transparent}
 .keygate.hide{display:none}
-.keycard{position:relative;width:min(720px,94%);height:min(362px,88%);display:flex;border-radius:14px;overflow:hidden;
+.keycard{position:relative;width:100%;height:100%;display:flex;border-radius:10px;overflow:hidden;
   border:1px solid rgba(212,175,55,.38);background:#101018 center/cover no-repeat;
   box-shadow:0 30px 80px rgba(0,0,0,.72),0 0 64px rgba(124,92,255,.28)}
 .keycard::before{content:"";position:absolute;inset:0;background-image:var(--keybg,none);
