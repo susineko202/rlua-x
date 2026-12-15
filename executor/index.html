@@ -133,9 +133,6 @@ body.rotated .flipbtn{display:block}
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .side.active::before{content:"";position:absolute;left:-8px;top:50%;transform:translateY(-50%);
   width:3.5px;height:26px;border-radius:99px;background:linear-gradient(180deg,var(--accent),var(--accent2))}
-.badge{position:absolute;top:5px;right:7px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;
-  background:var(--red);color:#fff;font-size:10.5px;font-weight:800;display:none;place-items:center}
-.badge.show{display:grid}
 .sidefoot{margin-top:auto;text-align:center;font-size:9.5px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.9);font-weight:700;line-height:1.5}
 
 .panels{flex:1;min-width:0;min-height:0;position:relative;text-shadow:0 1px 6px rgba(0,0,0,.85)}
@@ -365,7 +362,6 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
         </button>
         <button class="side" data-tab="console">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m5 0h5"/></svg>Console
-          <span class="badge" id="consoleBadge">0</span>
         </button>
         <button class="side" data-tab="settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Settings
@@ -498,7 +494,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var codeEl=$("code"),hlEl=$("highlight"),gutterEl=$("gutter"),logEl=$("log");
-var currentTab="home",unread=0,toastTimer=null,execNotifyTimer=null,tabSeq=1;
+var currentTab="home",toastTimer=null,execNotifyTimer=null,tabSeq=1;
 
 
 /* ---------- files / tabs ---------- */
@@ -562,9 +558,6 @@ function log(msg,kind){
   row.appendChild(time);row.appendChild(body);logEl.appendChild(row);
   logEl.scrollTop=logEl.scrollHeight;
   $("miniLines").textContent=msg;
-  if(currentTab!=="console"){
-    unread++;var b=$("consoleBadge");b.textContent=unread>99?"99+":unread;b.classList.add("show");
-  }
 }
 
 /* ---------- syntax highlight ---------- */
@@ -617,7 +610,7 @@ function switchTab(name){
   currentTab=name;
   document.querySelectorAll(".side").forEach(function(t){t.classList.toggle("active",t.dataset.tab===name)});
   document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("active",p.id==="panel-"+name)});
-  if(name==="console"){unread=0;$("consoleBadge").classList.remove("show");logEl.scrollTop=logEl.scrollHeight}
+  if(name==="console"){logEl.scrollTop=logEl.scrollHeight}
 }
 document.querySelectorAll(".side").forEach(function(t){
   t.addEventListener("click",function(){switchTab(t.dataset.tab)});
@@ -1003,7 +996,6 @@ renderTabs();
 renderEditor();
 log("[Null X] Null X v2.0 — UI preview","info");
 log("[Null X] Injection not connected. Execute is simulated.","warn");
-unread=0;$("consoleBadge").classList.remove("show");
 })();
 </script>
 </body>
