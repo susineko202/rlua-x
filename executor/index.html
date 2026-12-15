@@ -2,12 +2,12 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>Null X</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
 :root{
   --win:rgba(12,12,16,.50);--win2:rgba(26,26,34,.50);--panel:rgba(12,12,16,.50);
   --panel2:rgba(12,12,16,.50);--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
@@ -991,8 +991,19 @@ try{
   if(savedLand!==null)forceLand=savedLand==="1";
   flipLand=localStorage.getItem("loxd-flip-land")==="1";
 }catch(e){}
+/* ---------- pinch zoom lock: UI size never changes ---------- */
+["gesturestart","gesturechange","gestureend"].forEach(function(t){
+  document.addEventListener(t,function(e){e.preventDefault()},{passive:false});
+});
+document.addEventListener("touchmove",function(e){
+  if(e.touches&&e.touches.length>1)e.preventDefault();
+},{passive:false});
+document.addEventListener("wheel",function(e){
+  if(e.ctrlKey)e.preventDefault();
+},{passive:false});
 function applyLayout(){
   var vv=window.visualViewport;
+  if(vv&&vv.scale&&Math.abs(vv.scale-1)>0.01)return;
   var vw=vv?vv.width:window.innerWidth;
   var vh=vv?vv.height:window.innerHeight;
   var portrait=vh>vw;
