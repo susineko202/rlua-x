@@ -126,7 +126,7 @@ body.rotated .flipbtn{display:block}
 /* left icon sidebar */
 .sidebar{flex:none;width:58px;display:flex;flex-direction:column;gap:3px;padding:5px 5px;
   background:transparent;border-right:1px solid var(--line)}
-.side{position:relative;min-height:44px;border-radius:5px;background:rgba(12,12,16,.50);display:flex;flex-direction:column;align-items:center;
+.side{position:relative;min-height:40px;border-radius:5px;background:rgba(12,12,16,.50);display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:2px;color:#e8e8ee;text-shadow:0 1px 6px rgba(0,0,0,.85);font-size:9.5px;font-weight:750}
 .side svg{width:19px;height:19px}
 .side.active{background:linear-gradient(160deg,var(--btnbg),var(--btnbg2));color:#fff;
@@ -208,6 +208,21 @@ body.rotated .flipbtn{display:block}
 .cardbtns .btn{min-height:38px;padding:0 14px;font-size:12.5px;border-radius:5px}
 .empty{display:none;text-align:center;color:var(--dim);padding:36px 0;font-size:14px}
 
+/* home / saved scripts */
+.homehead{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.homehead h2{margin:0;font-size:16px;flex:1}
+.homehead span{font-size:11.5px;color:var(--sub);font-weight:700}
+.savedlist{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.savedcard{display:flex;gap:11px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:12px;cursor:pointer;text-align:left;color:var(--text);width:100%}
+.savedava{width:42px;height:42px;flex:none;border-radius:5px;display:grid;place-items:center;background:linear-gradient(140deg,var(--btnbg),var(--btnbg2));color:#fff}
+.savedava svg{width:20px;height:20px}
+.savedmain{flex:1;min-width:0}
+.savedmain h3{margin:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.savedmain p{margin:4px 0 0;font-size:11px;color:var(--sub);line-height:1.4}
+.savedbtns{flex:none;display:flex;flex-direction:column;gap:6px}
+.savedbtns .btn{min-height:32px;padding:0 11px;font-size:11.5px}
+.savedempty{display:none;text-align:center;color:var(--sub);padding:34px 12px;font-size:13px;line-height:1.7;background:var(--panel);border:1px dashed var(--line2);border-radius:5px}
+body:not(.pc) .savedlist{grid-template-columns:1fr}
 /* console */
 .consolebar{flex:none;display:flex;align-items:center;gap:9px;padding:12px 16px 0}
 .consolebar h2{margin:0;font-size:15.5px;flex:1}
@@ -319,7 +334,10 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
 
     <div class="winbody">
       <nav class="sidebar" aria-label="Tabs">
-        <button class="side active" data-tab="editor">
+        <button class="side active" data-tab="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home
+        </button>
+        <button class="side" data-tab="editor">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>Editor
         </button>
         <button class="side" data-tab="hub">
@@ -336,8 +354,17 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
       </nav>
 
       <main class="panels">
+        <!-- Home / saved scripts -->
+        <section class="panel active" id="panel-home" aria-label="Home">
+          <div class="scroll">
+            <div class="homehead"><h2>Home</h2><span id="savedCount">Saved Scripts</span></div>
+            <div class="savedlist" id="savedList"></div>
+            <div class="savedempty" id="savedEmpty">まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで</div>
+          </div>
+        </section>
+
         <!-- Editor -->
-        <section class="panel active" id="panel-editor" aria-label="Editor">
+        <section class="panel" id="panel-editor" aria-label="Editor">
           <div class="filebar" id="fileBar">
             <button class="addtab" id="btnAddTab" aria-label="新しいファイル">＋</button>
             <div class="spacer"></div>
@@ -439,7 +466,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var codeEl=$("code"),hlEl=$("highlight"),gutterEl=$("gutter"),logEl=$("log");
-var currentTab="editor",unread=0,toastTimer=null,tabSeq=1;
+var currentTab="home",unread=0,toastTimer=null,tabSeq=1;
 
 var DEFAULT_CODE=[
 '-- Null X',
@@ -677,16 +704,54 @@ $("fileInput").addEventListener("change",function(){
   reader.onerror=function(){log("[Null X] Failed to open file","err");toast("開けんかった")};
   reader.readAsText(f);this.value="";
 });
+/* ---------- home / saved scripts (Delta-style) ---------- */
+var SAVED_KEY="nullx-saved-scripts";
+function loadSaved(){
+  try{var v=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}
+}
+function storeSaved(list){try{localStorage.setItem(SAVED_KEY,JSON.stringify(list))}catch(e){}}
+function fmtDate(ts){
+  var d=new Date(ts),p=function(n){return (n<10?"0":"")+n};
+  return d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+}
+function renderSaved(){
+  var list=loadSaved(),wrap=$("savedList");
+  wrap.innerHTML="";
+  $("savedCount").textContent="Saved Scripts · "+list.length;
+  $("savedEmpty").style.display=list.length?"none":"block";
+  list.forEach(function(item){
+    var lines=String(item.code||"").split("\n").length;
+    var card=document.createElement("div");card.className="savedcard";card.setAttribute("role","button");
+    card.setAttribute("aria-label","Load "+item.name);
+    card.innerHTML='<div class="savedava"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>'+
+      '<div class="savedmain"><h3></h3><p></p></div>'+
+      '<div class="savedbtns"><button class="btn execute">▶ Execute</button><button class="btn del">Delete</button></div>';
+    card.querySelector("h3").textContent=item.name;
+    card.querySelector("p").textContent=fmtDate(item.savedAt)+" · "+lines+" lines";
+    card.addEventListener("click",function(){
+      addFile(item.name,item.code);switchTab("editor");
+      log("[Null X] Loaded "+item.name+" from Home","info");toast(item.name+" を読み込んだ");
+    });
+    card.querySelector(".execute").addEventListener("click",function(e){
+      e.stopPropagation();addFile(item.name,item.code);simulateExecute(item.name);toast(item.name+"（シミュレーション）");
+    });
+    card.querySelector(".del").addEventListener("click",function(e){
+      e.stopPropagation();
+      storeSaved(loadSaved().filter(function(x){return x.id!==item.id}));
+      renderSaved();log("[Null X] Deleted "+item.name+" from Home","warn");toast(item.name+" を消した");
+    });
+    wrap.appendChild(card);
+  });
+}
 $("btnSave").addEventListener("click",function(){
   saveCurrent();
   var name=files[activeFile].name||"main.lua";
-  var blob=new Blob([codeEl.value],{type:"text/plain;charset=utf-8"});
-  var a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download=name;
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
-  log("[Null X] Saved "+name,"ok");toast(name+" を保存した");
+  var list=loadSaved().filter(function(x){return x.name!==name});
+  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:name,code:codeEl.value,savedAt:Date.now()});
+  storeSaved(list);renderSaved();
+  log("[Null X] Saved "+name+" to Home","ok");toast(name+" をHomeに保存した");
 });
+renderSaved();
 
 /* ---------- script hub ---------- */
 var SCRIPTS=[
