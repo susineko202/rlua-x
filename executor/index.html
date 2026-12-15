@@ -240,6 +240,10 @@ body.desktop .card{height:130px;min-height:130px}
 .savedmain p{margin:4px 0 0;font-size:11px;color:var(--sub);line-height:1.4}
 .savedbtns{flex:none;display:flex;flex-direction:column;gap:6px}
 .savedbtns .btn{min-height:32px;padding:0 11px;font-size:11.5px}
+.favbtn{flex:none;width:36px;height:36px;border-radius:5px;border:1px solid var(--line);background:rgba(12,12,16,.50);color:var(--dim);font-size:18px;line-height:1;display:grid;place-items:center}
+.favbtn.on{color:#ffd84d;border-color:rgba(255,216,77,.55);background:rgba(255,216,77,.12)}
+.favfilter{flex:none;min-height:44px;padding:0 14px;border-radius:5px;border:1px solid var(--line2);background:rgba(12,12,16,.50);color:var(--sub);font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+.favfilter.on{color:#ffd84d;border-color:rgba(255,216,77,.55);background:rgba(255,216,77,.12)}
 .homesearchrow{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}
 .homesearchrow .search{flex:1;min-width:0;margin-bottom:0}
 .homesavebtn{flex:none;min-height:44px;padding:0 18px;border-radius:5px;border:1px solid transparent;
@@ -399,6 +403,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
           <div class="scroll">
             <div class="homesearchrow">
               <input class="search" id="savedSearch" type="search" placeholder="保存したスクリプトを検索…" aria-label="保存したスクリプトを検索">
+              <button class="favfilter" id="btnFavFilter" aria-pressed="false" aria-label="お気に入りのみ表示">★ お気に入り</button>
               <button class="homesavebtn" id="btnHomeSaveOpen" aria-label="スクリプトを保存">＋ 保存</button>
             </div>
             <div class="savedlist" id="savedList"></div>
@@ -813,7 +818,7 @@ $("fileInput").addEventListener("change",function(){
   reader.readAsText(f);this.value="";
 });
 /* ---------- home / saved scripts (Delta-style) ---------- */
-var SAVED_KEY="nullx-saved-scripts";
+var SAVED_KEY="nullx-saved-scripts",favOnly=false;
 function loadSaved(){
   try{var v=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}
 }
@@ -825,11 +830,16 @@ function fmtDate(ts){
 function renderSaved(){
   var all=loadSaved(),wrap=$("savedList");
   var q=($("savedSearch").value||"").trim().toLowerCase();
-  var list=q?all.filter(function(item){
-    return (String(item.name||"")+" "+String(item.code||"")).toLowerCase().indexOf(q)!==-1;
-  }):all;
+  var list=all.filter(function(item){
+    if(favOnly&&!item.fav)return false;
+    return !q||(String(item.name||"")+" "+String(item.code||"")).toLowerCase().indexOf(q)!==-1;
+  });
+  list=list.slice().sort(function(a,b){
+    if(!!a.fav!==!!b.fav)return a.fav?-1:1;
+    return (b.savedAt||0)-(a.savedAt||0);
+  });
   wrap.innerHTML="";
-  $("savedEmpty").innerHTML=all.length&&q?"見つからんかった<br>検索の文字を変えてみて":"まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで";
+  $("savedEmpty").innerHTML=favOnly&&!q?"お気に入りがまだ無い<br>★を押したら、ここに出るで":all.length&&(q||favOnly)?"見つからんかった<br>検索の文字を変えてみて":"まだ保存したスクリプトが無い<br>Editorで書いて Save を押したら、ここに入るで";
   $("savedEmpty").style.display=list.length?"none":"block";
   list.forEach(function(item){
     var lines=String(item.code||"").split("\n").length;
@@ -837,12 +847,20 @@ function renderSaved(){
     card.setAttribute("aria-label","Load "+item.name);
     card.innerHTML='<div class="savedava"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>'+
       '<div class="savedmain"><h3></h3><p></p></div>'+
+      '<button class="favbtn'+(item.fav?" on":"")+'" aria-label="お気に入り" aria-pressed="'+(item.fav?"true":"false")+'">★</button>'+
       '<div class="savedbtns"><button class="btn execute">▶ Execute</button><button class="btn del">Delete</button></div>';
     card.querySelector("h3").textContent=item.name;
     card.querySelector("p").textContent=fmtDate(item.savedAt)+" · "+lines+" lines";
     card.addEventListener("click",function(){
       addFile(item.name,item.code);switchTab("editor");
       log("[Null X] Loaded "+item.name+" from Home","info");toast(item.name+" を読み込んだ");
+    });
+    card.querySelector(".favbtn").addEventListener("click",function(e){
+      e.stopPropagation();
+      var list2=loadSaved();
+      list2.forEach(function(x){if(x.id===item.id)x.fav=!x.fav});
+      storeSaved(list2);renderSaved();
+      log("[Null X] "+(item.fav?"Removed favorite ":"Favorite ")+item.name,"info");
     });
     card.querySelector(".execute").addEventListener("click",function(e){
       e.stopPropagation();loadExecuted(item.name,item.code);simulateExecute(item.name);
@@ -858,12 +876,19 @@ function renderSaved(){
 $("btnSave").addEventListener("click",function(){
   saveCurrent();
   var name=files[activeFile].name||"main.lua";
+  var oldFav=loadSaved().some(function(x){return x.name===name&&x.fav});
   var list=loadSaved().filter(function(x){return x.name!==name});
-  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:name,code:codeEl.value,savedAt:Date.now()});
+  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:name,code:codeEl.value,savedAt:Date.now(),fav:oldFav});
   storeSaved(list);renderSaved();
   log("[Null X] Saved "+name+" to Home","ok");toast(name+" をHomeに保存した");
 });
 $("savedSearch").addEventListener("input",renderSaved);
+$("btnFavFilter").addEventListener("click",function(){
+  favOnly=!favOnly;
+  this.classList.toggle("on",favOnly);
+  this.setAttribute("aria-pressed",favOnly?"true":"false");
+  renderSaved();
+});
 renderSaved();
 function openHomeSaveModal(){
   $("homeSaveModal").classList.add("show");
@@ -877,8 +902,9 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeHomeSav
 $("btnHomeSave").addEventListener("click",function(){
   var name=$("homeSaveName").value.trim()||"Nameless",code=$("homeSaveScript").value;
   if(!code.trim()){$("homeSaveScript").focus();return}
+  var oldFav=loadSaved().some(function(x){return x.name===name&&x.fav});
   var list=loadSaved().filter(function(x){return x.name!==name});
-  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:name,code:code,savedAt:Date.now()});
+  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:name,code:code,savedAt:Date.now(),fav:oldFav});
   storeSaved(list);$("savedSearch").value="";renderSaved();closeHomeSaveModal();
   $("homeSaveName").value="";$("homeSaveScript").value="";
   log("[Null X] Saved "+name+" to Home","ok");
@@ -942,8 +968,9 @@ $("hubExec").addEventListener("click",function(){
 });
 $("hubSave").addEventListener("click",function(){
   var s=hubModalScript;if(!s)return;
+  var oldFav=loadSaved().some(function(x){return x.name===s.file&&x.fav});
   var list=loadSaved().filter(function(x){return x.name!==s.file});
-  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:s.file,code:snippet(s),savedAt:Date.now()});
+  list.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),name:s.file,code:snippet(s),savedAt:Date.now(),fav:oldFav});
   storeSaved(list);renderSaved();closeHubModal();
   log("[Null X] Saved "+s.name+" to Home","ok");toast(s.name+" をHomeに保存した");
 });
