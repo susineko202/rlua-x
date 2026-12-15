@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>LOXD Executor</title>
+<title>Null X</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -290,7 +290,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
     <div class="tree t1"></div><div class="tree t2"></div><div class="tree t3"></div><div class="tree t4"></div><div class="tree t5"></div>
     <div class="block b1"></div><div class="block b2"></div><div class="block b3"></div>
     <div class="avatar"><i class="arm l"></i><i class="arm r"></i><i class="leg l"></i><i class="leg r"></i><i class="torso"></i><i class="head"></i></div>
-    <div class="gamehud"><span class="pill">LOXD World</span><span class="hp"><i></i></span></div>
+    <div class="gamehud"><span class="pill">Null X World</span><span class="hp"><i></i></span></div>
     <div class="joystick"></div><div class="jumpbtn">↑</div>
   </div>
 
@@ -302,7 +302,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
           <stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#4da3ff"/></linearGradient></defs>
           <path d="M12 2.5 22 20H2Z" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linejoin="round"/></svg>
       </div>
-      <div class="titlebox"><h1>LOXD Executor</h1><span>v2.0 · UI Preview</span></div>
+      <div class="titlebox"><h1>Null X</h1><span>v2.0 · UI Preview</span></div>
       <div class="status"><span class="dot"></span><span>Not Injected</span></div>
       <div class="topspacer"></div>
       <button class="flipbtn" id="btnFlip" aria-label="回転方向を反転">⇄</button>
@@ -326,7 +326,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
         <button class="side" data-tab="settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Settings
         </button>
-        <div class="sidefoot">LOXD<br>v2.0</div>
+        <div class="sidefoot">Null X<br>v2.0</div>
       </nav>
 
       <main class="panels">
@@ -361,7 +361,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
           </div>
           <input type="file" id="fileInput" accept=".lua,.luau,.txt,text/plain" hidden>
           <div class="miniconsole" id="miniConsole" role="button" tabindex="0" aria-label="Open console">
-            <b>CONSOLE</b><span id="miniLines">[LOXD] UI preview — injection not connected</span>
+            <b>CONSOLE</b><span id="miniLines">[Null X] UI preview — injection not connected</span>
           </div>
         </section>
 
@@ -419,7 +419,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
             </div>
             <div class="group">
               <h2>About</h2>
-              <div class="about"><b>LOXD Executor v2.0</b><br>
+              <div class="about"><b>Null X v2.0</b><br>
               これはUIプレビューやで。Robloxへの注入・実行はまだ繋がってない。Executeを押すとコンソールにシミュレーションのログが出るだけ。</div>
             </div>
           </div></div>
@@ -428,7 +428,7 @@ body:not(.pc) .titlebox span,body:not(.pc) .status{display:none}
     </div>
   </div>
 
-  <button class="reopen show" id="btnReopen" aria-label="LOXD Executorを開く">
+  <button class="reopen show" id="btnReopen" aria-label="Null Xを開く">
     <svg viewBox="0 0 24 22"><path d="M12 2.5 22 20H2Z" fill="none" stroke="#8f7bff" stroke-width="3" stroke-linejoin="round"/></svg>
   </button>
   <div class="toast" id="toast" role="status"></div>
@@ -444,7 +444,7 @@ var codeEl=$("code"),hlEl=$("highlight"),gutterEl=$("gutter"),logEl=$("log");
 var currentTab="editor",unread=0,toastTimer=null,tabSeq=1;
 
 var DEFAULT_CODE=[
-'-- LOXD Executor',
+'-- Null X',
 'local Players = game:GetService("Players")',
 'local player = Players.LocalPlayer',
 '',
@@ -597,11 +597,11 @@ function openFromFloat(){
   $("window").classList.remove("closed");
   $("window").classList.remove("minimized");
   $("btnReopen").classList.remove("show");
-  log("[LOXD] Window opened","info");
+  log("[Null X] Window opened","info");
 }
 $("btnMinimize").addEventListener("click",function(){
   hideToFloat("最小化した — △で開けるで");
-  log("[LOXD] Window minimized to floating button","info");
+  log("[Null X] Window minimized to floating button","info");
 });
 $("btnClose").addEventListener("click",function(){
   hideToFloat("閉じた — △で開けるで");
@@ -649,21 +649,21 @@ $("btnClose").addEventListener("click",function(){
 /* ---------- execute (simulated) ---------- */
 function simulateExecute(label){
   var src=codeEl.value.trim();
-  if(!src){log("[LOXD] Nothing to execute — editor is empty","warn");toast("コードが空やで");return}
-  log("[LOXD] Executing "+(label||files[activeFile].name)+" …","info");
+  if(!src){log("[Null X] Nothing to execute — editor is empty","warn");toast("コードが空やで");return}
+  log("[Null X] Executing "+(label||files[activeFile].name)+" …","info");
   setTimeout(function(){
     var prints=[],re=/\b(print|warn)\s*\(\s*"([^"\n]*)"/g,m;
     while((m=re.exec(src))!==null)prints.push(m);
     prints.slice(0,8).forEach(function(p){
       log(p[2]||"(empty)",p[1]==="warn"?"warn":"out");
     });
-    log("[LOXD] Done (UI simulation — not injected into Roblox)","ok");
+    log("[Null X] Done (UI simulation — not injected into Roblox)","ok");
   },260);
 }
 $("btnExecute").addEventListener("click",function(){simulateExecute()});
 $("btnClear").addEventListener("click",function(){
   codeEl.value="";saveCurrent();renderEditor();codeEl.focus();
-  log("[LOXD] Editor cleared","info");toast("クリアした");
+  log("[Null X] Editor cleared","info");toast("クリアした");
 });
 
 /* ---------- open / save ---------- */
@@ -673,9 +673,9 @@ $("fileInput").addEventListener("change",function(){
   var reader=new FileReader();
   reader.onload=function(){
     addFile(f.name,String(reader.result||""));
-    log("[LOXD] Opened "+f.name,"ok");toast(f.name+" を開いた");
+    log("[Null X] Opened "+f.name,"ok");toast(f.name+" を開いた");
   };
-  reader.onerror=function(){log("[LOXD] Failed to open file","err");toast("開けんかった")};
+  reader.onerror=function(){log("[Null X] Failed to open file","err");toast("開けんかった")};
   reader.readAsText(f);this.value="";
 });
 $("btnSave").addEventListener("click",function(){
@@ -686,7 +686,7 @@ $("btnSave").addEventListener("click",function(){
   a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
-  log("[LOXD] Saved "+name,"ok");toast(name+" を保存した");
+  log("[Null X] Saved "+name,"ok");toast(name+" を保存した");
 });
 
 /* ---------- script hub ---------- */
@@ -724,12 +724,12 @@ SCRIPTS.forEach(function(s,i){
   card.querySelector("p").textContent=s.desc;
   card.querySelector(".load").addEventListener("click",function(){
     addFile(s.file,snippet(s));
-    switchTab("editor");log("[LOXD] Loaded "+s.name+" into editor","info");toast(s.name+" を読み込んだ");
+    switchTab("editor");log("[Null X] Loaded "+s.name+" into editor","info");toast(s.name+" を読み込んだ");
   });
   card.querySelector(".execute").addEventListener("click",function(){
     addFile(s.file,snippet(s));
     copyText(snippet(s),function(ok){
-      log("[LOXD] "+s.name+(ok?" — loadstring copied":" — copy failed"),ok?"ok":"warn");
+      log("[Null X] "+s.name+(ok?" — loadstring copied":" — copy failed"),ok?"ok":"warn");
     });
     simulateExecute(s.name);
     toast(s.name+"（シミュレーション）");
@@ -746,7 +746,7 @@ $("hubSearch").addEventListener("input",function(){
 });
 
 /* ---------- console buttons ---------- */
-$("btnClearLog").addEventListener("click",function(){logEl.innerHTML="";log("[LOXD] Console cleared","info")});
+$("btnClearLog").addEventListener("click",function(){logEl.innerHTML="";log("[Null X] Console cleared","info")});
 $("btnCopyLog").addEventListener("click",function(){
   var text=Array.prototype.map.call(logEl.querySelectorAll(".row"),function(r){return r.textContent}).join("\n");
   copyText(text,function(ok){toast(ok?"ログをコピーした":"コピーできんかった")});
@@ -757,7 +757,7 @@ document.querySelectorAll(".switch[data-setting]").forEach(function(sw){
   sw.addEventListener("click",function(){
     var on=sw.getAttribute("aria-checked")!=="true";
     sw.setAttribute("aria-checked",on?"true":"false");
-    log("[LOXD] "+sw.dataset.setting+": "+(on?"ON":"OFF")+" (UI only)","info");
+    log("[Null X] "+sw.dataset.setting+": "+(on?"ON":"OFF")+" (UI only)","info");
   });
 });
 function bindToggle(id,fn){
@@ -821,8 +821,8 @@ setTimeout(function(){document.body.classList.add("hint-done")},3500);
 codeEl.value=DEFAULT_CODE;
 renderTabs();
 renderEditor();
-log("[LOXD] LOXD Executor v2.0 — UI preview","info");
-log("[LOXD] Injection not connected. Execute is simulated.","warn");
+log("[Null X] Null X v2.0 — UI preview","info");
+log("[Null X] Injection not connected. Execute is simulated.","warn");
 unread=0;$("consoleBadge").classList.remove("show");
 })();
 </script>
