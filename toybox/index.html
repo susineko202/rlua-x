@@ -22,6 +22,11 @@ header h1 span{color:var(--sub);font-size:11px;letter-spacing:.18em;margin-left:
 .chip{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap}
 .icon{width:44px;padding:0;font-size:18px;flex:none}
 .icon.on{border-color:var(--accent);color:var(--accent)}
+#btnSave{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#btnSave.holding{border-color:var(--accent);color:var(--accent);transform:scale(.94)}
+#longSaveRing{position:absolute;z-index:9;width:18px;height:18px;border:3px solid var(--accent);border-radius:50%;pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
+#longSaveRing.holding{opacity:.95;width:56px;height:56px;transition:width .65s linear,height .65s linear,opacity .15s}
+#longSaveRing.done{opacity:1;width:64px;height:64px;border-color:#fff;background:rgba(25,200,185,.35);transition:all .18s}
 #stage{flex:1;position:relative;min-height:0;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;color:var(--sub);pointer-events:none;font-size:14px;line-height:1.9}
@@ -119,10 +124,10 @@ button.on{border-color:var(--accent);color:var(--accent)}
   <button class="icon on" id="btnMarker" aria-label="中心マーカー">◎</button>
   <button class="icon" id="btnUndo" aria-label="元に戻す">↩</button>
   <button class="icon" id="btnRedo" aria-label="やり直す">↪</button>
-  <button class="icon" id="btnSave" aria-label="保存">💾</button>
+  <button class="icon" id="btnSave" aria-label="保存（長押しで保存リストへ）" title="タップ：保存／長押し：保存リストへ">💾</button>
 </header>
 <div id="stage">
-  <canvas id="cv"></canvas><canvas id="ov"></canvas>
+  <canvas id="cv"></canvas><canvas id="ov"></canvas><div id="longSaveRing"></div>
   <div id="modebar"><span id="modeText"></span><button id="modeDone" class="primary">完了</button><button id="modeCancel">やめる</button></div>
   <div id="hint"><b>まっさらな状態</b><br>下の「＋ パーツ」から板などを選んで置いてね</div>
 </div>
@@ -243,7 +248,8 @@ function savedDate(ts){
 function savedListHtml(){
   var list=getSavedList();
   var html='<h3 class="subh">保存リスト</h3>'+
-    '<div class="actions" style="padding-top:4px;grid-template-columns:1fr"><button id="structAddSave" class="primary">＋ 今の作った物をリストに保存</button></div>';
+    '<div class="actions" style="padding-top:4px;grid-template-columns:1fr"><button id="structAddSave" class="primary">＋ 今の作った物をリストに保存</button></div>'+
+    '<p class="note">作った物を長押し（💾長押しでもOK）でも、ここに入るで。一つ作って入れて、次を作る用。</p>';
   if(!list.length)return html+'<p class="note">まだ保存リストは空やで</p>';
   return html+list.map(function(e){
     var n=(e.data&&Array.isArray(e.data.parts))?e.data.parts.length:0;
@@ -251,17 +257,30 @@ function savedListHtml(){
       '<button data-loadsave="'+e.id+'">開く</button><button data-delsave="'+e.id+'" class="danger">✕</button></div>';
   }).join("");
 }
+function currentSaveData(){
+  return JSON.parse(JSON.stringify({parts:parts,joints:joints,poses:poses,
+    nextId:nextId,nextJoint:nextJoint,nextGroup:nextGroup,selId:selId,cam:cam}));
+}
+function addCurrentToSavedList(){
+  if(!parts.length){toast("先に何か作ってね");return false}
+  var data=currentSaveData();
+  var fp=JSON.stringify({parts:data.parts,joints:data.joints,poses:data.poses});
+  var list=getSavedList();
+  var dup=list.some(function(e){return e&&e.data&&JSON.stringify({parts:e.data.parts,joints:e.data.joints||[],poses:e.data.poses||[]})===fp});
+  if(dup){toast("もう保存リストに入ってるよ");return false}
+  list.unshift({id:Date.now(),savedAt:Date.now(),name:"保存 "+savedDate(Date.now()),data:data});
+  if(list.length>30)list=list.slice(0,30);
+  if(setSavedList(list)){
+    saveState(false);renderStruct();
+    if(navigator.vibrate)try{navigator.vibrate(35)}catch(_e){}
+    toast("保存リストに入れた（"+list.length+"件）");
+    return true;
+  }
+  toast("保存できんかった（容量いっぱいかも）");return false;
+}
 function bindSavedList(){
   var add=$("#structAddSave");
-  if(add)add.addEventListener("click",function(){
-    if(!parts.length){toast("先に何か作ってね");return}
-    var list=getSavedList();
-    list.unshift({id:Date.now(),savedAt:Date.now(),name:"保存 "+savedDate(Date.now()),
-      data:JSON.parse(JSON.stringify({parts:parts,joints:joints,poses:poses,
-        nextId:nextId,nextJoint:nextJoint,nextGroup:nextGroup,selId:selId,cam:cam}))});
-    if(list.length>30)list=list.slice(0,30);
-    if(setSavedList(list)){renderStruct();toast("保存リストに入れた")}else toast("保存できんかった（容量いっぱいかも）");
-  });
+  if(add)add.addEventListener("click",function(){addCurrentToSavedList()});
   document.querySelectorAll("[data-loadsave]").forEach(function(b){b.addEventListener("click",function(){
     var e=getSavedList().find(function(x){return String(x.id)===b.dataset.loadsave});
     if(!e||!e.data)return;
@@ -603,7 +622,7 @@ function bindStructSave(){
 }
 function renderStruct(){
   var body=$("#structBody");
-  var saveHtml='<p class="note">作った物は自動で保存される（次に開いた時も残る）</p>'+
+  var saveHtml='<p class="note">作った物は自動で保存される（次に開いた時も残る）。作った物を長押し（💾長押しでもOK）で保存リストへ</p>'+
     '<div class="actions" style="padding-top:4px"><button id="structSave" class="primary">💾 今すぐ保存</button>'+
     '<button id="structClear" class="danger">まっさらにする</button></div>'+savedListHtml();
   if(!parts.length){body.innerHTML=saveHtml+'<div class="empty">まだ何も無いよ</div>';bindStructSave();return}
@@ -735,7 +754,17 @@ $("#navAdd").addEventListener("click",function(){openSheet("#sheetPalette")});
 $("#navAdjust").addEventListener("click",function(){renderAdjust();openSheet("#sheetAdjust")});
 $("#navStruct").addEventListener("click",function(){renderStruct();openSheet("#sheetStruct")});
 $("#navMotion").addEventListener("click",function(){renderMotion();openSheet("#sheetMotion")});
-$("#btnSave").addEventListener("click",function(){saveState(true)});
+(function(){
+  var btn=$("#btnSave"),timer=null,fired=false;
+  function clear(){if(timer)clearTimeout(timer);timer=null;btn.classList.remove("holding")}
+  btn.addEventListener("pointerdown",function(e){
+    fired=false;clear();btn.classList.add("holding");
+    timer=setTimeout(function(){timer=null;fired=true;btn.classList.remove("holding");addCurrentToSavedList()},650);
+  });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(t){btn.addEventListener(t,clear)});
+  btn.addEventListener("contextmenu",function(e){e.preventDefault()});
+  btn.addEventListener("click",function(){if(fired){fired=false;return}saveState(true)});
+})();
 $("#btnMarker").addEventListener("click",function(){marker=!marker;this.classList.toggle("on",marker)});
 $("#btnUndo").addEventListener("click",function(){if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop())});
 $("#btnRedo").addEventListener("click",function(){if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop())});
@@ -1504,11 +1533,33 @@ function loop(now){
 
 /* ---------- touch ---------- */
 var pointers={},drag=null,pinchDist=0;
+var longSaveTimer=null,longSaveId=null;
+function cancelLongSave(){
+  if(longSaveTimer)clearTimeout(longSaveTimer);
+  longSaveTimer=null;longSaveId=null;
+  var r=$("#longSaveRing");if(r&&!r.classList.contains("done")){r.className="";r.style.opacity="0"}
+}
+function startLongSave(e,hit){
+  cancelLongSave();
+  if(!hit||mode!==null||!parts.length)return;
+  longSaveId=e.pointerId;
+  var r=$("#longSaveRing");
+  if(r){r.className="";r.style.left=e.offsetX+"px";r.style.top=e.offsetY+"px";r.style.opacity="0";
+    void r.offsetWidth;r.className="holding"}
+  longSaveTimer=setTimeout(function(){
+    longSaveTimer=null;
+    if(longSaveId!==e.pointerId||!drag||drag.moved||Object.keys(pointers).length!==1)return;
+    drag.longSaved=true;drag.moved=true;
+    if(r){r.className="done";setTimeout(function(){r.className="";r.style.opacity="0"},320)}
+    addCurrentToSavedList();
+  },650);
+}
 cv.addEventListener("pointerdown",function(e){
   try{cv.setPointerCapture(e.pointerId)}catch(_e){}
   pointers[e.pointerId]={x:e.offsetX,y:e.offsetY};
   var ids=Object.keys(pointers);
   if(ids.length===2){
+    cancelLongSave();
     var a=pointers[ids[0]],b=pointers[ids[1]];
     pinchDist=Math.hypot(a.x-b.x,a.y-b.y);drag=null;return;
   }
@@ -1516,7 +1567,9 @@ cv.addEventListener("pointerdown",function(e){
   drag={hit:hit,x:e.offsetX,y:e.offsetY,lastX:e.offsetX,lastY:e.offsetY,moved:false,history:false,
         planeY:hit?partById(hit.id).y:0,lastPlane:null};
   if(hit&&mode===null&&hit.id!==selId){selId=hit.id;refresh()}
+  startLongSave(e,hit);
 });
+cv.addEventListener("contextmenu",function(e){e.preventDefault()});
 cv.addEventListener("pointermove",function(e){
   if(!pointers[e.pointerId])return;
   var prev=pointers[e.pointerId];
@@ -1528,7 +1581,9 @@ cv.addEventListener("pointermove",function(e){
     pinchDist=d;return;
   }
   if(!drag)return;
+  if(drag.longSaved)return;
   var dx=e.offsetX-prev.x,dy=e.offsetY-prev.y;
+  if(Math.abs(e.offsetX-drag.x)+Math.abs(e.offsetY-drag.y)>10)cancelLongSave();
   if(Math.abs(e.offsetX-drag.x)+Math.abs(e.offsetY-drag.y)>7)drag.moved=true;
   if(!drag.moved)return;
   if(mode!==null){
@@ -1564,7 +1619,9 @@ cv.addEventListener("pointermove",function(e){
   }
 });
 function endPointer(e){
+  cancelLongSave();
   delete pointers[e.pointerId];
+  if(drag&&drag.longSaved){drag=null;pinchDist=0;return}
   if(drag&&!drag.moved){
     var hit=pick(e.offsetX,e.offsetY);
     if(mode==="joint"){
@@ -1622,7 +1679,7 @@ buildCats();buildGrid();resize();var _loaded=loadSave();refresh();if(_loaded)toa
 requestAnimationFrame(loop);
 window.__toybox={parts:function(){return parts},joints:function(){return joints},poses:function(){return poses},
   addPart:addPart,createJoint:createJoint,setJointAngle:setJointAngle,pick:pick,project:project,
-  cam:cam,refresh:refresh,luaScript:luaScript,moveSelected:moveSelected,saveState:saveState,loadSave:loadSave,toggleGroupAdd:toggleGroupAdd,getMode:function(){return mode},buildModelData:buildModelData,catalog:PART_CATALOG,cat:CAT};
+  cam:cam,refresh:refresh,luaScript:luaScript,moveSelected:moveSelected,saveState:saveState,loadSave:loadSave,toggleGroupAdd:toggleGroupAdd,addCurrentToSavedList:addCurrentToSavedList,getSavedList:getSavedList,getMode:function(){return mode},buildModelData:buildModelData,catalog:PART_CATALOG,cat:CAT};
 
 </script>
 </body>
