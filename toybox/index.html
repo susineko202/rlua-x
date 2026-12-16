@@ -89,11 +89,11 @@ nav button.on{border-color:var(--accent);color:var(--accent)}
 #modebar.show{display:flex}
 #modebar span{flex:1;font-weight:800;font-size:13.5px;line-height:1.4}
 #modebar button{min-height:40px;padding:6px 12px}
-#jointModeSeg{display:none;gap:4px;flex:none;background:#0c0e10;border:1px solid var(--line);border-radius:999px;padding:3px}
-#jointModeSeg.show{display:flex}
-#jointModeSeg button{min-height:34px;padding:5px 10px;border:none;border-radius:999px;background:transparent;color:var(--sub);font-size:13px}
-#jointModeSeg button.on{background:var(--accent);color:#04211d}
-@media(max-width:520px){#modebar{gap:6px;padding:7px 8px}#modebar span{font-size:12.5px}#jointModeSeg button{padding:5px 8px}}
+#jointModeSeg,#jointConnectSeg{display:none;gap:4px;flex:none;background:#0c0e10;border:1px solid var(--line);border-radius:999px;padding:3px}
+#jointModeSeg.show,#jointConnectSeg.show{display:flex}
+#jointModeSeg button,#jointConnectSeg button{min-height:34px;padding:5px 10px;border:none;border-radius:999px;background:transparent;color:var(--sub);font-size:13px}
+#jointModeSeg button.on,#jointConnectSeg button.on{background:var(--accent);color:#04211d}
+@media(max-width:520px){#modebar{gap:6px;padding:7px 8px;flex-wrap:wrap}#modebar span{font-size:12.5px;flex:1 1 130px}#jointModeSeg button,#jointConnectSeg button{padding:5px 8px}}
 .badge{display:inline-block;font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;vertical-align:2px}
 .badge.fix{background:#7c2d12;color:#fdba74}.badge.grp{background:#134e4a;color:#5eead4}.badge.jnt{background:#164e63;color:#67e8f9}.badge.hide{background:#3f3f46;color:#d4d4d8}
 .list-item.hidden{opacity:.45}
@@ -148,6 +148,8 @@ button.on{border-color:var(--accent);color:var(--accent)}
   <canvas id="cv"></canvas><canvas id="ov"></canvas><div id="longSaveRing"></div>
   <div id="modebar"><span id="modeText"></span><div id="jointModeSeg" role="group" aria-label="関節の場所">
     <button id="jointModeCenter" data-jointpoint="center">中心</button><button id="jointModeCustom" data-jointpoint="custom">カスタム</button></div>
+  <div id="jointConnectSeg" role="group" aria-label="関節の繋ぎ方">
+    <button data-jointconnect="connect">接続</button><button data-jointconnect="pair">ペア</button></div>
   <button id="modeDone" class="primary">完了</button><button id="modeCancel">やめる</button></div>
   <div id="freeCamControls" aria-label="Free Cam移動">
     <div class="fc-pad">
@@ -216,7 +218,7 @@ var CAT={};PART_CATALOG.forEach(function(c){CAT[c[0]]={type:c[0],name:c[1],cat:c
 var parts=[],joints=[],poses=[],selId=null,nextId=1,nextJoint=1,nextGroup=1,marker=true;
 var cam={yaw:-0.7,pitch:0.62,dist:28,tx:0,ty:1,tz:0,free:false,fx:0,fy:0,fz:0,fyaw:0,fpitch:0,fspeed:1};
 var undoStack=[],redoStack=[];
-var mode=null,jointFirst=null,groupSel=null,groupAddTarget=null,posePlay=null,jointPointMode="custom",multiSel=null;
+var mode=null,jointFirst=null,groupSel=null,groupAddTarget=null,posePlay=null,jointPointMode="custom",jointConnectMode="connect",multiSel=null;
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -270,7 +272,7 @@ var SAVE_KEY="toybox-studio-save-v1",saveTimer=null;
 function saveState(showToast){
   try{
     localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,savedAt:Date.now(),parts:parts,joints:joints,poses:poses,
-      nextId:nextId,nextJoint:nextJoint,nextGroup:nextGroup,selId:selId,cam:cam,jointPointMode:jointPointMode}));
+      nextId:nextId,nextJoint:nextJoint,nextGroup:nextGroup,selId:selId,cam:cam,jointPointMode:jointPointMode,jointConnectMode:jointConnectMode}));
     if(showToast)toast("保存した（"+parts.length+"パーツ）");
     return true;
   }catch(e){if(showToast)toast("保存できんかった");return false}
@@ -288,6 +290,7 @@ function loadSave(){
     if(!sel())selId=parts.length?parts[parts.length-1].id:null;
     if(d.cam&&typeof d.cam.yaw==="number"){cam=d.cam;normalizeCam()}
     if(d.jointPointMode==="center"||d.jointPointMode==="custom")jointPointMode=d.jointPointMode;
+    if(d.jointConnectMode==="connect"||d.jointConnectMode==="pair")jointConnectMode=d.jointConnectMode;
     return parts.length>0;
   }catch(e){return false}
 }
@@ -317,7 +320,7 @@ function savedListHtml(){
 }
 function currentSaveData(){
   return JSON.parse(JSON.stringify({parts:parts,joints:joints,poses:poses,
-    nextId:nextId,nextJoint:nextJoint,nextGroup:nextGroup,selId:selId,cam:cam,jointPointMode:jointPointMode}));
+    nextId:nextId,nextJoint:nextJoint,nextGroup:nextGroup,selId:selId,cam:cam,jointPointMode:jointPointMode,jointConnectMode:jointConnectMode}));
 }
 function addCurrentToSavedList(){
   if(!parts.length){toast("先に何か作ってね");return false}
@@ -352,6 +355,7 @@ function bindSavedList(){
     if(!sel())selId=parts.length?parts[parts.length-1].id:null;
     if(e.data.cam&&typeof e.data.cam.yaw==="number"){cam=e.data.cam;normalizeCam()}
     if(e.data.jointPointMode==="center"||e.data.jointPointMode==="custom")jointPointMode=e.data.jointPointMode;
+    if(e.data.jointConnectMode==="connect"||e.data.jointConnectMode==="pair")jointConnectMode=e.data.jointConnectMode;
     jointFirst=null;groupSel=null;groupAddTarget=null;clearMulti();setMode(null);closeSheets();
     refresh();saveState(false);toast("保存リストから開いた");
   })});
@@ -551,6 +555,28 @@ function snapshotAssembly(j){
   var a=partById(j.a);j.pivot=a?worldPoint(a,j.pa):[0,0,0];
 }
 function jointPointLabel(m){return m==="center"?"中心":"カスタム"}
+function jointConnectLabel(m){return m==="pair"?"ペア":"接続"}
+function setJointConnectMode(m){
+  if(m!=="connect"&&m!=="pair")return jointConnectMode;
+  jointConnectMode=m;syncJointModeSeg();queueSave();
+  if(mode==="joint")toast(m==="pair"?"ペア：位置はそのまま、繋げずに関節だけ作る":"接続：タップした場所同士をくっつける");
+  return jointConnectMode;
+}
+function setExistingJointConnectMode(j,m){
+  if(!j||(m!=="connect"&&m!=="pair"))return;
+  if((j.connectMode||"connect")===m)return;
+  var a=partById(j.a),b=partById(j.b);if(!a||!b)return;
+  pushHistory();j.playing=false;setJointAngle(j,0);
+  j.connectMode=m;
+  if(m==="connect"){
+    var wa=worldPoint(a,j.pa),wb=worldPoint(b,j.pb),delta=vsub(wa,wb);
+    if(!b.fixed){groupMembers(b).forEach(function(p){if(!p.fixed){p.x+=delta[0];p.y+=delta[1];p.z+=delta[2]}})}
+    else if(!a.fixed){groupMembers(a).forEach(function(p){if(!p.fixed){p.x-=delta[0];p.y-=delta[1];p.z-=delta[2]}})}
+    else toast("両方固定やから位置はそのまま");
+  }
+  snapshotAssembly(j);j.angle=0;refresh();
+  toast("関節を「"+jointConnectLabel(m)+"」にした"+(m==="pair"?"（位置はそのまま）":""));
+}
 function jointHit(hit){
   if(!hit)return null;
   return{id:hit.id,customNorm:hit.norm.slice(),
@@ -567,12 +593,20 @@ function setJointPointMode(m){
   queueSave();return jointPointMode;
 }
 function syncJointModeSeg(){
-  var seg=$("#jointModeSeg");if(!seg)return;
-  seg.classList.toggle("show",mode==="joint");
-  seg.querySelectorAll("[data-jointpoint]").forEach(function(b){
-    var on=b.dataset.jointpoint===jointPointMode;
-    b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");
-  });
+  var seg=$("#jointModeSeg");if(seg){
+    seg.classList.toggle("show",mode==="joint");
+    seg.querySelectorAll("[data-jointpoint]").forEach(function(b){
+      var on=b.dataset.jointpoint===jointPointMode;
+      b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");
+    });
+  }
+  var seg2=$("#jointConnectSeg");if(seg2){
+    seg2.classList.toggle("show",mode==="joint");
+    seg2.querySelectorAll("[data-jointconnect]").forEach(function(b){
+      var on=b.dataset.jointconnect===jointConnectMode;
+      b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");
+    });
+  }
 }
 function setExistingJointPointMode(j,m){
   if(!j||(m!=="center"&&m!=="custom"))return;
@@ -584,29 +618,34 @@ function setExistingJointPointMode(j,m){
   j.pointMode=m;
   j.pa=(m==="center")?[0,0,0]:j.customPa.slice();
   j.pb=(m==="center")?[0,0,0]:j.customPb.slice();
-  var wa=worldPoint(a,j.pa),wb=worldPoint(b,j.pb),delta=vsub(wa,wb);
-  if(!b.fixed){groupMembers(b).forEach(function(p){if(!p.fixed){p.x+=delta[0];p.y+=delta[1];p.z+=delta[2]}})}
-  else if(!a.fixed){groupMembers(a).forEach(function(p){if(!p.fixed){p.x-=delta[0];p.y-=delta[1];p.z-=delta[2]}})}
-  else toast("両方固定やから位置はそのまま");
+  if((j.connectMode||"connect")==="connect"){
+    var wa=worldPoint(a,j.pa),wb=worldPoint(b,j.pb),delta=vsub(wa,wb);
+    if(!b.fixed){groupMembers(b).forEach(function(p){if(!p.fixed){p.x+=delta[0];p.y+=delta[1];p.z+=delta[2]}})}
+    else if(!a.fixed){groupMembers(a).forEach(function(p){if(!p.fixed){p.x-=delta[0];p.y-=delta[1];p.z-=delta[2]}})}
+    else toast("両方固定やから位置はそのまま");
+  }
   snapshotAssembly(j);j.angle=0;refresh();
   toast("関節の場所を「"+jointPointLabel(m)+"」にした");
 }
-function createJoint(first,second,pointMode){
+function createJoint(first,second,pointMode,connectMode){
   var a=partById(first.id),b=partById(second.id);
   if(!a||!b||a.id===b.id)return;
   if(joints.some(function(j){return (j.a===a.id&&j.b===b.id)||(j.a===b.id&&j.b===a.id)})){toast("もう繋がってるよ");return}
+  var cm=(connectMode==="connect"||connectMode==="pair")?connectMode:jointConnectMode;
   pushHistory();
   var wa=worldPoint(a,first.norm),wb=worldPoint(b,second.norm);
-  var delta=vsub(wa,wb);
-  if(!b.fixed){groupMembers(b).forEach(function(p){if(!p.fixed){p.x+=delta[0];p.y+=delta[1];p.z+=delta[2]}})}
-  else if(!a.fixed){groupMembers(a).forEach(function(p){if(!p.fixed){p.x-=delta[0];p.y-=delta[1];p.z-=delta[2]}})}
-  else toast("両方固定やから位置はそのまま繋いだ");
+  if(cm==="connect"){
+    var delta=vsub(wa,wb);
+    if(!b.fixed){groupMembers(b).forEach(function(p){if(!p.fixed){p.x+=delta[0];p.y+=delta[1];p.z+=delta[2]}})}
+    else if(!a.fixed){groupMembers(a).forEach(function(p){if(!p.fixed){p.x-=delta[0];p.y-=delta[1];p.z-=delta[2]}})}
+    else toast("両方固定やから位置はそのまま繋いだ");
+  }
   var pm=(pointMode==="center"||pointMode==="custom")?pointMode:jointPointMode;
   var j={id:nextJoint++,a:a.id,b:b.id,pa:first.norm.slice(),pb:second.norm.slice(),
     customPa:(first.customNorm||first.norm).slice(),customPb:(second.customNorm||second.norm).slice(),
-    pointMode:pm,axis:"z",angle:0,min:-45,max:45,dur:2,mode:"pingpong",playing:false,dir:1,members:[],pivot:wa};
+    pointMode:pm,connectMode:cm,axis:"z",angle:0,min:-45,max:45,dur:2,mode:"pingpong",playing:false,dir:1,members:[],pivot:wa};
   joints.push(j);snapshotAssembly(j);j.angle=0;
-  selId=b.id;refresh();toast("関節で繋いだ！（"+jointPointLabel(pm)+"）「動き」で回せる");
+  selId=b.id;refresh();toast(cm==="pair"?("ペアで関節を作った！（"+jointPointLabel(pm)+"・位置そのまま）「動き」で回せる"):("関節で繋いだ！（"+jointPointLabel(pm)+"・接続）「動き」で回せる"));
 }
 function deleteJoint(id){
   pushHistory();
@@ -630,6 +669,9 @@ $("#modeCancel").addEventListener("click",function(){
   jointFirst=null;groupSel=null;groupAddTarget=null;setMode(null);refresh();toast("やめた")});
 document.querySelectorAll("[data-jointpoint]").forEach(function(b){
   b.addEventListener("click",function(){setJointPointMode(b.dataset.jointpoint)});
+});
+document.querySelectorAll("[data-jointconnect]").forEach(function(b){
+  b.addEventListener("click",function(){setJointConnectMode(b.dataset.jointconnect)});
 });
 $("#modeDone").addEventListener("click",function(){
   if(mode==="multi"){
@@ -866,7 +908,7 @@ function renderStruct(){
   if(joints.length)html+='<h3 class="subh">関節</h3>'+joints.map(function(j){
     var a=partById(j.a),b=partById(j.b);if(!a||!b)return"";
     return '<div class="row"><label>'+esc(CAT[a.type].name)+" ⟷ "+esc(CAT[b.type].name)+
-      "（"+jointPointLabel(j.pointMode)+"・"+j.axis.toUpperCase()+"軸 "+Math.round(j.angle)+'°）</label><button data-deljoint="'+j.id+'">✕</button></div>'}).join("");
+      "（"+jointPointLabel(j.pointMode)+"・"+jointConnectLabel(j.connectMode)+"・"+j.axis.toUpperCase()+"軸 "+Math.round(j.angle)+'°）</label><button data-deljoint="'+j.id+'">✕</button></div>'}).join("");
   body.innerHTML=saveHtml+html;bindStructSave();
   body.querySelectorAll("[data-id]").forEach(function(b){b.addEventListener("click",function(){
     var id=+b.dataset.id;
@@ -905,6 +947,7 @@ function renderMotion(){
     return '<div class="joint-card"><div class="joint-head"><b>'+esc(CAT[a.type].name)+" ⟷ "+esc(CAT[b.type].name)+'</b>'+
       '<button data-jdel="'+j.id+'">✕</button></div>'+
       '<div class="row"><label>関節の場所</label>'+seg("jpoint",[["center","中心"],["custom","カスタム"]],j.pointMode||"custom")+"</div>"+
+      '<div class="row"><label>繋ぎ方</label>'+seg("jconnect",[["connect","接続"],["pair","ペア"]],j.connectMode||"connect")+"</div>"+
       '<div class="row"><label>回る軸</label>'+seg("axis",[["x","X"],["y","Y"],["z","Z"]],j.axis)+"</div>"+
       '<div class="slider"><label>角度 <span id="jv'+j.id+'">'+Math.round(j.angle)+'°</span></label>'+
       '<input type="range" min="-180" max="180" step="1" value="'+Math.round(j.angle)+'" data-jangle="'+j.id+'"></div>'+
@@ -936,6 +979,10 @@ function renderMotion(){
   body.querySelectorAll("[data-jpoint]").forEach(function(b){b.addEventListener("click",function(){
     var j=joints.find(function(x){return x.id===+b.dataset.j});if(!j)return;
     setExistingJointPointMode(j,b.dataset.jpoint);
+  })});
+  body.querySelectorAll("[data-jconnect]").forEach(function(b){b.addEventListener("click",function(){
+    var j=joints.find(function(x){return x.id===+b.dataset.j});if(!j)return;
+    setExistingJointConnectMode(j,b.dataset.jconnect);
   })});
   body.querySelectorAll("[data-axis]").forEach(function(b){b.addEventListener("click",function(){
     var j=joints.find(function(x){return x.id===+b.dataset.j});if(!j)return;
@@ -1039,7 +1086,7 @@ function luaScript(){
       ", pb=Vector3.new("+fmt(j.pb[0])+", "+fmt(j.pb[1])+", "+fmt(j.pb[2])+")"+
       ", axis="+JSON.stringify(j.axis)+", angle="+fmt(j.angle)+
       ", min="+fmt(j.min)+", max="+fmt(j.max)+", dur="+fmt(j.dur)+
-      ", mode="+JSON.stringify(j.mode)+", pointMode="+JSON.stringify(j.pointMode||"custom")+"},")});
+      ", mode="+JSON.stringify(j.mode)+", pointMode="+JSON.stringify(j.pointMode||"custom")+", connectMode="+JSON.stringify(j.connectMode||"connect")+"},")});
   L.push("}");
   L.push("local poses = {");
   poses.forEach(function(ps){
@@ -1069,7 +1116,7 @@ function luaScript(){
   L.push("    spawnedById[data.id] = part");
   L.push("  end");
   L.push("end");
-  L.push("-- 関節: Motor6D で繋ぐ（pointMode=center は中心同士、custom はタップした場所同士。pa/pb は -0.5〜0.5）");
+  L.push("-- 関節: Motor6D（connect=場所同士を接続、pair=位置そのままで回転だけ。pa/pb は -0.5〜0.5）");
   L.push("local motors = {}");
   L.push("for _, j in ipairs(joints) do");
   L.push("  local pa = basePart(spawnedById[j.a])");
@@ -1079,7 +1126,11 @@ function luaScript(){
   L.push('    motor.Name = "ToyboxJoint" .. j.id');
   L.push("    motor.Part0 = pa motor.Part1 = pb");
   L.push("    motor.C0 = CFrame.new(j.pa * pa.Size)");
-  L.push("    motor.C1 = CFrame.new(j.pb * pb.Size)");
+  L.push('    if j.connectMode == "pair" then');
+  L.push("      motor.C1 = pb.CFrame:Inverse() * pa.CFrame * motor.C0");
+  L.push("    else");
+  L.push("      motor.C1 = CFrame.new(j.pb * pb.Size)");
+  L.push("    end");
   L.push("    motor.Parent = pa");
   L.push("    motors[j.id] = {motor = motor, joint = j}");
   L.push("  end");
@@ -1764,7 +1815,7 @@ function drawOverlay(){
   }
   joints.forEach(function(j){
     var a=partById(j.a),b=partById(j.b);
-    if(a&&b&&!a.hidden&&!b.hidden)jointDot(worldPoint(a,j.pa),"#19c8b9","関節・"+jointPointLabel(j.pointMode));
+    if(a&&b&&!a.hidden&&!b.hidden)jointDot(worldPoint(a,j.pa),"#19c8b9","関節・"+jointPointLabel(j.pointMode)+"・"+jointConnectLabel(j.connectMode));
   });
   if(mode==="joint"&&jointFirst){
     var fp=partById(jointFirst.id);
@@ -1893,7 +1944,7 @@ function endPointer(e){
       else if(!jointFirst){jointFirst=jointHit(hit);selId=hit.id;
         setMode("joint",jointPointMode==="center"?"② 繋げたいパーツをタップ（中心同士）":"② 繋げたい場所をタップ");refresh()}
       else if(hit.id===jointFirst.id)toast("別のパーツをタップしてね");
-      else{var first=jointFirst,second=jointHit(hit);jointFirst=null;setMode(null);createJoint(first,second,jointPointMode)}
+      else{var first=jointFirst,second=jointHit(hit);jointFirst=null;setMode(null);createJoint(first,second,jointPointMode,jointConnectMode)}
     }else if(mode==="groupadd"){
       if(!hit){/* 空き場所タップは何もしない（ドラッグで視点） */}
       else if(groupAddTarget!==null){
@@ -1983,7 +2034,7 @@ if(gl){boxBuf={pos:buffer(BOX.pos),norm:buffer(BOX.norm),uv:buffer(BOX.uv)};edge
 buildCats();buildGrid();resize();var _loaded=loadSave();refresh();if(_loaded)toast("前回の作った物を読み込んだ");
 requestAnimationFrame(loop);
 window.__toybox={parts:function(){return parts},joints:function(){return joints},poses:function(){return poses},
-  addPart:addPart,createJoint:createJoint,setJointPointMode:setJointPointMode,getJointPointMode:function(){return jointPointMode},setExistingJointPointMode:setExistingJointPointMode,toggleGroupHide:toggleGroupHide,toggleMulti:toggleMulti,getMultiSel:function(){return multiSel?Array.from(multiSel):[]},selectedParts:selectedParts,setJointAngle:setJointAngle,pick:pick,project:project,
+  addPart:addPart,createJoint:createJoint,setJointPointMode:setJointPointMode,getJointPointMode:function(){return jointPointMode},setExistingJointPointMode:setExistingJointPointMode,setJointConnectMode:setJointConnectMode,getJointConnectMode:function(){return jointConnectMode},setExistingJointConnectMode:setExistingJointConnectMode,toggleGroupHide:toggleGroupHide,toggleMulti:toggleMulti,getMultiSel:function(){return multiSel?Array.from(multiSel):[]},selectedParts:selectedParts,setJointAngle:setJointAngle,pick:pick,project:project,
   get cam(){return cam},setFreeCam:setFreeCam,isFreeCam:function(){return !!cam.free},stepFreeCam:stepFreeCam,freeKeys:freeKeys,refresh:refresh,luaScript:luaScript,moveSelected:moveSelected,saveState:saveState,loadSave:loadSave,toggleGroupAdd:toggleGroupAdd,addCurrentToSavedList:addCurrentToSavedList,getSavedList:getSavedList,getMode:function(){return mode},buildModelData:buildModelData,catalog:PART_CATALOG,cat:CAT};
 
 </script>
