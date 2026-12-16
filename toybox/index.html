@@ -76,6 +76,8 @@ nav button.on{border-color:var(--accent);color:var(--accent)}
 .badge{display:inline-block;font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;vertical-align:2px}
 .badge.fix{background:#7c2d12;color:#fdba74}.badge.grp{background:#134e4a;color:#5eead4}.badge.jnt{background:#164e63;color:#67e8f9}
 .subh{margin:18px 0 6px;font-size:14px}
+.saved-row button{width:auto;padding:0 12px;font-size:13px;min-height:40px}
+.saved-row label small{display:block;color:var(--sub);font-size:11.5px;margin-top:2px}
 .note{color:var(--sub);font-size:13px;line-height:1.6;margin:4px 0}
 .seg{display:flex;gap:6px}.seg button{min-height:40px;padding:6px 12px}.seg button.on{background:var(--txt);color:#111}
 .slider{padding:10px 0;border-bottom:1px solid var(--line)}
@@ -194,9 +196,10 @@ function syncHead(){
   $("#btnUndo").disabled=!undoStack.length;$("#btnRedo").disabled=!redoStack.length;
   $("#hint").style.display=parts.length?"none":"block";
   var p=sel();$("#selbar").classList.toggle("show",!!p);
-  if(p){$("#selName").textContent=CAT[p.type].name+(p.groupId?"（グループ）":"")+(p.fixed?" 🔒":"");
+  if(p){$("#selName").textContent="選択中"+(p.groupId?"（グループ）":"")+(p.fixed?" 🔒":"");
     $("#btnFix").textContent=p.fixed?"固定解除":"固定";$("#btnFix").classList.toggle("on",!!p.fixed);
-    $("#btnGroup").textContent=p.groupId?"グループ解除":"グループ化";}
+    $("#btnGroup").textContent=p.groupId?"グループ解除":"グループ化";
+    $("#btnDup").textContent=p.groupId?"グループ複製":"複製";}
   $("#navJoint").classList.toggle("on",mode==="joint");
 }
 function refresh(){syncHead();renderStruct();renderAdjust();renderMotion();queueSave()}
@@ -224,6 +227,61 @@ function loadSave(){
     if(d.cam&&typeof d.cam.yaw==="number")cam=d.cam;
     return parts.length>0;
   }catch(e){return false}
+}
+/* ---------- saved list (保存リスト) ---------- */
+var SAVED_LIST_KEY="toybox-studio-saved-list-v1";
+function getSavedList(){
+  try{var a=JSON.parse(localStorage.getItem(SAVED_LIST_KEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}
+}
+function setSavedList(list){
+  try{localStorage.setItem(SAVED_LIST_KEY,JSON.stringify(list));return true}catch(e){return false}
+}
+function savedDate(ts){
+  var d=new Date(ts);
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+}
+function savedListHtml(){
+  var list=getSavedList();
+  var html='<h3 class="subh">保存リスト</h3>'+
+    '<div class="actions" style="padding-top:4px;grid-template-columns:1fr"><button id="structAddSave" class="primary">＋ 今の作った物をリストに保存</button></div>';
+  if(!list.length)return html+'<p class="note">まだ保存リストは空やで</p>';
+  return html+list.map(function(e){
+    var n=(e.data&&Array.isArray(e.data.parts))?e.data.parts.length:0;
+    return '<div class="row saved-row"><label>'+esc(e.name||"保存")+'<small>'+savedDate(e.savedAt)+" ・ "+n+'パーツ</small></label>'+
+      '<button data-loadsave="'+e.id+'">開く</button><button data-delsave="'+e.id+'" class="danger">✕</button></div>';
+  }).join("");
+}
+function bindSavedList(){
+  var add=$("#structAddSave");
+  if(add)add.addEventListener("click",function(){
+    if(!parts.length){toast("先に何か作ってね");return}
+    var list=getSavedList();
+    list.unshift({id:Date.now(),savedAt:Date.now(),name:"保存 "+savedDate(Date.now()),
+      data:JSON.parse(JSON.stringify({parts:parts,joints:joints,poses:poses,
+        nextId:nextId,nextJoint:nextJoint,nextGroup:nextGroup,selId:selId,cam:cam}))});
+    if(list.length>30)list=list.slice(0,30);
+    if(setSavedList(list)){renderStruct();toast("保存リストに入れた")}else toast("保存できんかった（容量いっぱいかも）");
+  });
+  document.querySelectorAll("[data-loadsave]").forEach(function(b){b.addEventListener("click",function(){
+    var e=getSavedList().find(function(x){return String(x.id)===b.dataset.loadsave});
+    if(!e||!e.data)return;
+    if(parts.length&&!confirm("今の作った物を、保存リストの物に変える？（↩で戻せる）"))return;
+    pushHistory();
+    parts=(Array.isArray(e.data.parts)?e.data.parts:[]).filter(function(x){return x&&CAT[x.type]});
+    joints=(Array.isArray(e.data.joints)?e.data.joints:[]).filter(function(j){return partById(j.a)&&partById(j.b)});
+    poses=Array.isArray(e.data.poses)?e.data.poses:[];
+    nextId=e.data.nextId||(parts.reduce(function(m,x){return Math.max(m,x.id)},0)+1);
+    nextJoint=e.data.nextJoint||1;nextGroup=e.data.nextGroup||1;selId=e.data.selId;
+    if(!sel())selId=parts.length?parts[parts.length-1].id:null;
+    if(e.data.cam&&typeof e.data.cam.yaw==="number")cam=e.data.cam;
+    jointFirst=null;groupSel=null;groupAddTarget=null;setMode(null);closeSheets();
+    refresh();saveState(false);toast("保存リストから開いた");
+  })});
+  document.querySelectorAll("[data-delsave]").forEach(function(b){b.addEventListener("click",function(){
+    if(!confirm("この保存を消す？"))return;
+    setSavedList(getSavedList().filter(function(x){return String(x.id)!==b.dataset.delsave}));
+    renderStruct();toast("保存を消した");
+  })});
 }
 window.addEventListener("beforeunload",function(){saveState(false)});
 document.addEventListener("visibilitychange",function(){if(document.hidden)saveState(false)});
@@ -340,7 +398,7 @@ function addPart(type){
   pushHistory();
   var c=CAT[type],n=parts.length;
   var p={id:nextId++,type:type,x:(n%5-2)*4,y:c.sy/2,z:(Math.floor(n/5)%5-2)*4,rx:0,ry:0,rz:0,scale:1,fixed:false,groupId:null};
-  parts.push(p);selId=p.id;closeSheets();refresh();toast(c.name+" を置いた");
+  parts.push(p);selId=p.id;closeSheets();refresh();toast("置いた");
 }
 
 /* ---------- joint core ---------- */
@@ -447,7 +505,7 @@ function renderAdjust(){
     '<div class="actions"><button id="adjFix">'+(p.fixed?"固定解除":"固定する")+'</button>'+
     '<button id="adjGroup">'+(p.groupId?"グループ解除":"グループ化")+'</button></div>'+
     '<div class="actions"><button id="adjGroupAdd">グループに追加</button></div>'+
-    '<div class="actions"><button id="adjDup">複製</button><button id="adjDel" class="danger">削除</button></div>';
+    '<div class="actions"><button id="adjDup">'+(p.groupId?"グループ複製":"複製")+'</button><button id="adjDel" class="danger">削除</button></div>';
   body.querySelectorAll("[data-k]").forEach(function(b){b.addEventListener("click",function(){
     var k=b.dataset.k,d=parseFloat(b.dataset.d);
     if(k==="x"||k==="y"||k==="z"){moveSelected(k==="x"?d:0,k==="y"?d:0,k==="z"?d:0);return}
@@ -497,8 +555,29 @@ function toggleGroupAdd(){
   }
 }
 function duplicate(){var p=sel();if(!p)return;pushHistory();
-  var q=JSON.parse(JSON.stringify(p));q.id=nextId++;q.x+=3;q.z+=3;q.fixed=false;q.groupId=null;
-  parts.push(q);selId=q.id;refresh();toast("複製した")}
+  if(!p.groupId){
+    var q=JSON.parse(JSON.stringify(p));q.id=nextId++;q.x+=3;q.z+=3;q.fixed=false;q.groupId=null;
+    parts.push(q);selId=q.id;refresh();toast("複製した");return;
+  }
+  var members=groupMembers(p),idMap={},newGroup=nextGroup++;
+  members.forEach(function(m){
+    var c=JSON.parse(JSON.stringify(m));c.id=nextId++;c.x+=3;c.z+=3;c.groupId=newGroup;
+    idMap[m.id]=c.id;parts.push(c);
+  });
+  var jointMap={};
+  joints.slice().forEach(function(j){
+    if(idMap[j.a]&&idMap[j.b]){
+      var nj=JSON.parse(JSON.stringify(j));nj.id=nextJoint++;nj.a=idMap[j.a];nj.b=idMap[j.b];
+      jointMap[j.id]=nj.id;joints.push(nj);
+    }
+  });
+  poses.forEach(function(ps){
+    if(!ps.angles)return;
+    Object.keys(jointMap).forEach(function(oldId){
+      if(ps.angles[oldId]!==undefined)ps.angles[jointMap[oldId]]=ps.angles[oldId];
+    });
+  });
+  selId=idMap[p.id];refresh();toast("グループを複製した（"+members.length+"パーツ）")}
 function removeSel(){var p=sel();if(!p)return;pushHistory();
   joints=joints.filter(function(j){return j.a!==p.id&&j.b!==p.id});
   parts=parts.filter(function(x){return x.id!==p.id});
@@ -511,6 +590,7 @@ $("#btnGroupAdd").addEventListener("click",toggleGroupAdd);
 
 /* ---------- structure ---------- */
 function bindStructSave(){
+  bindSavedList();
   var sv=$("#structSave"),cl=$("#structClear");
   if(sv)sv.addEventListener("click",function(){saveState(true)});
   if(cl)cl.addEventListener("click",function(){
@@ -525,7 +605,7 @@ function renderStruct(){
   var body=$("#structBody");
   var saveHtml='<p class="note">作った物は自動で保存される（次に開いた時も残る）</p>'+
     '<div class="actions" style="padding-top:4px"><button id="structSave" class="primary">💾 今すぐ保存</button>'+
-    '<button id="structClear" class="danger">まっさらにする</button></div>';
+    '<button id="structClear" class="danger">まっさらにする</button></div>'+savedListHtml();
   if(!parts.length){body.innerHTML=saveHtml+'<div class="empty">まだ何も無いよ</div>';bindStructSave();return}
   var html=parts.map(function(p,i){
     var badges=(p.fixed?' <span class="badge fix">固定</span>':"")+(p.groupId?' <span class="badge grp">グループ'+p.groupId+"</span>":"")+
@@ -1369,14 +1449,24 @@ function drawOverlay(){
       octx.moveTo(c.x,c.y-13);octx.lineTo(c.x,c.y+13);octx.stroke();
       octx.fillStyle="#fff";octx.beginPath();octx.arc(c.x,c.y,3.2,0,7);octx.fill();}
   }
+  /* 固定ESP: 固定パーツは壁越しでもオレンジ枠＋「固定」で見える（Toyの名前は出さない） */
   parts.forEach(function(p){
-    var d=partDims(p),top=project([p.x,p.y+d[1]/2,p.z]);
-    if(!top)return;
-    var label=CAT[p.type].name+(p.fixed?" 🔒":"");
-    octx.font="700 11px sans-serif";octx.textAlign="center";
-    var w=octx.measureText(label).width+10;
-    octx.fillStyle="rgba(0,0,0,.55)";octx.fillRect(top.x-w/2,top.y-24,w,16);
-    octx.fillStyle=p.id===selId?"#19c8b9":"#fff";octx.fillText(label,top.x,top.y-12);
+    if(!p.fixed)return;
+    var cs=[];
+    [-0.56,0.56].forEach(function(nx){[-0.56,0.56].forEach(function(ny){[-0.56,0.56].forEach(function(nz){
+      cs.push(project(worldPoint(p,[nx,ny,nz])));
+    })})});
+    if(cs.some(function(c){return !c}))return;
+    var edges=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
+    octx.strokeStyle="rgba(251,146,60,.95)";octx.lineWidth=2.4;octx.beginPath();
+    edges.forEach(function(e){octx.moveTo(cs[e[0]].x,cs[e[0]].y);octx.lineTo(cs[e[1]].x,cs[e[1]].y)});
+    octx.stroke();
+    var top=cs.reduce(function(a,c){return c.y<a.y?c:a},cs[0]);
+    var cx=cs.reduce(function(a,c){return a+c.x},0)/8;
+    octx.font="800 11px sans-serif";octx.textAlign="center";
+    var w=octx.measureText("🔒 固定").width+12;
+    octx.fillStyle="rgba(124,45,18,.88)";octx.fillRect(cx-w/2,top.y-24,w,17);
+    octx.fillStyle="#ffedd5";octx.fillText("🔒 固定",cx,top.y-11);
   });
   function jointDot(pt,color,label){
     var s=project(pt);if(!s)return;
