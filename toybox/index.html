@@ -168,6 +168,50 @@ function snapshot(){return JSON.stringify({parts:parts,joints:joints,poses:poses
 function pushHistory(){undoStack.push(snapshot());if(undoStack.length>60)undoStack.shift();redoStack=[];syncHead()}
 function restore(json){var s=JSON.parse(json);parts=s.parts;joints=s.joints||[];poses=s.poses||[];nextId=s.nextId;nextJoint=s.nextJoint||1;nextGroup=s.nextGroup||1;selId=s.selId;if(!sel())selId=parts.length?parts[parts.length-1].id:null;refresh()}
 function groupMembers(p){if(!p||!p.groupId)return p?[p]:[];return parts.filter(function(x){return x.groupId===p.groupId})}
+/* ---------- magnetic snap: close parts stick face-to-face / edge-aligned ---------- */
+var MOVE_STEP=0.1,SNAP_DIST=1.2,ALIGN_DIST=0.8,snapMark=null;
+function aabbHalf(p){var R=partRot(p),d=partDims(p),h=[0,0,0];
+  for(var i=0;i<3;i++)for(var j=0;j<3;j++)h[i]+=Math.abs(R[i*3+j])*d[j]/2;
+  return h}
+function snapOffset(members,dx,dy,dz,axes){
+  var moving={};members.forEach(function(m){moving[m.id]=1});
+  var best=[null,null,null],bestId=[null,null,null];
+  function consider(axis,corr,limit,oid){
+    if(Math.abs(corr)>limit)return;
+    if(best[axis]===null||Math.abs(corr)<Math.abs(best[axis])){best[axis]=corr;bestId[axis]=oid}
+  }
+  members.forEach(function(m){
+    var mh=aabbHalf(m),mc=[m.x+dx,m.y+dy,m.z+dz];
+    parts.forEach(function(o){
+      if(moving[o.id])return;
+      var oh=aabbHalf(o),oc=[o.x,o.y,o.z];
+      axes.forEach(function(axis){
+        var others=[0,1,2].filter(function(i){return i!==axis});
+        var overlap=others.map(function(i){
+          return Math.min(mc[i]+mh[i],oc[i]+oh[i])-Math.max(mc[i]-mh[i],oc[i]-oh[i])});
+        /* face-to-face: surfaces flush (side-by-side, or stacked on top for Y) */
+        if(overlap[0]>0.05&&overlap[1]>0.05){
+          consider(axis,(oc[axis]+mh[axis]+oh[axis])-mc[axis],SNAP_DIST,o.id);
+          consider(axis,(oc[axis]-mh[axis]-oh[axis])-mc[axis],SNAP_DIST,o.id);
+        }
+        /* alignment: centers / edges line up when the parts are near each other */
+        var near=others.every(function(i){return overlap[others.indexOf(i)]>-SNAP_DIST});
+        var touching=others.some(function(i){var g=-overlap[others.indexOf(i)];return g>-0.6&&g<=SNAP_DIST});
+        if(near&&touching){
+          consider(axis,oc[axis]-mc[axis],ALIGN_DIST,o.id);
+          consider(axis,(oc[axis]+oh[axis]-mh[axis])-mc[axis],ALIGN_DIST,o.id);
+          consider(axis,(oc[axis]-oh[axis]+mh[axis])-mc[axis],ALIGN_DIST,o.id);
+        }
+      });
+    });
+  });
+  var out={dx:dx,dy:dy,dz:dz,snapped:false,id:null};
+  if(best[0]!==null&&Math.abs(best[0])>1e-9){out.dx+=best[0];out.snapped=true;out.id=bestId[0]}
+  if(best[1]!==null&&Math.abs(best[1])>1e-9){out.dy+=best[1];out.snapped=true;out.id=bestId[1]}
+  if(best[2]!==null&&Math.abs(best[2])>1e-9){out.dz+=best[2];out.snapped=true;out.id=bestId[2]}
+  if(out.snapped)snapMark={id:out.id,until:Date.now()+700};
+  return out;
+}
 function syncHead(){
   $("#count").textContent=parts.length+" パーツ";
   $("#btnUndo").disabled=!undoStack.length;$("#btnRedo").disabled=!redoStack.length;
@@ -368,7 +412,10 @@ function moveSelected(dx,dy,dz){
   if(p.fixed){toast("固定中やから動かへん");return}
   if(jointOfB(p.id)){toast("関節側はドラッグ／動きで回してね");return}
   pushHistory();
-  groupMembers(p).forEach(function(q){if(!q.fixed){q.x+=dx;q.y=Math.max(0,q.y+dy);q.z+=dz}});
+  var members=groupMembers(p).filter(function(q){return !q.fixed});
+  var sn=snapOffset(members,dx,dy,dz,[0,1,2]);
+  members.forEach(function(q){q.x+=sn.dx;q.y=Math.max(0,q.y+sn.dy);q.z+=sn.dz});
+  if(sn.snapped)toast("くっついた");
   reapplyJointsFrom(p.id);refresh();
 }
 function renderAdjust(){
@@ -379,11 +426,11 @@ function renderAdjust(){
     return '<div class="row"><label>'+label+'</label><button data-k="'+key+'" data-d="'+(-step)+'">−</button><div class="val">'+fmt(p[key])+'</div><button data-k="'+key+'" data-d="'+step+'">＋</button></div>';
   }
   body.innerHTML=
-    '<div class="empty" style="padding:8px 0 0">移動は1ピクセルずつ（カクカク）</div>'+
+    '<div class="empty" style="padding:8px 0 0">移動は0.1ずつ（細かく）・近くでくっつく</div>'+
     '<div class="pad">'+
-    '<button class="blank"></button><button data-move="0,-1">↑</button><button class="blank"></button>'+
-    '<button data-move="-1,0">←</button><button data-move="0,1">↓</button><button data-move="1,0">→</button></div>'+
-    row("左右 X","x",1)+row("高さ Y","y",1)+row("前後 Z","z",1)+
+    '<button class="blank"></button><button data-move="0,-0.1">↑</button><button class="blank"></button>'+
+    '<button data-move="-0.1,0">←</button><button data-move="0,0.1">↓</button><button data-move="0.1,0">→</button></div>'+
+    row("左右 X","x",0.1)+row("高さ Y","y",0.1)+row("前後 Z","z",0.1)+
     '<div class="row"><label>向き Y（回転）</label></div><div class="rot">'+
     [0,90,180,270].map(function(a){return '<button data-rot="'+a+'" class="'+(Math.round(p.ry)===a?"on":"")+'">'+a+"°</button>"}).join("")+"</div>"+
     row("傾き X","rx",15)+row("傾き Z","rz",15)+
@@ -1260,6 +1307,7 @@ function drawGL(){
     if(mode==="group"&&groupSel&&groupSel.has(p.id))col=[0.1,0.78,0.72,1];
     else if(p.id===selId)col=[0.1,0.78,0.72,1];
     else if(p.groupId&&sel()&&sel().groupId===p.groupId)col=[0.1,0.78,0.72,0.55];
+    else if(snapMark&&p.id===snapMark.id&&Date.now()<snapMark.until)col=[0.98,0.75,0.1,1];
     else if(p.fixed)col=[0.98,0.45,0.09,0.9];
     if(!col)return;
     var m=modelMat(p,0.06);
@@ -1365,13 +1413,16 @@ cv.addEventListener("pointermove",function(e){
       if(t>0){
         var pt=vadd(ray.origin,vscale(ray.dir,t));
         if(!drag.startPlane){drag.startPlane=pt;drag.startX=p.x;drag.startZ=p.z}
-        var wantX=Math.round(drag.startX+(pt[0]-drag.startPlane[0]));
-        var wantZ=Math.round(drag.startZ+(pt[2]-drag.startPlane[2]));
-        var ddx=wantX-p.x,ddz=wantZ-p.z;
-        if(ddx||ddz){
-          groupMembers(p).forEach(function(q){if(!q.fixed){q.x+=ddx;q.z+=ddz}});
+        var wantX=Math.round((drag.startX+(pt[0]-drag.startPlane[0]))/MOVE_STEP)*MOVE_STEP;
+        var wantZ=Math.round((drag.startZ+(pt[2]-drag.startPlane[2]))/MOVE_STEP)*MOVE_STEP;
+        var members=groupMembers(p).filter(function(q){return !q.fixed});
+        var sn=snapOffset(members,wantX-p.x,0,wantZ-p.z,[0,2]);
+        if(sn.dx||sn.dz){
+          members.forEach(function(q){q.x+=sn.dx;q.z+=sn.dz});
           reapplyJointsFrom(p.id);
         }
+        if(sn.snapped&&drag.snappedId!==sn.id){drag.snappedId=sn.id;toast("くっついた")}
+        if(!sn.snapped)drag.snappedId=null;
       }
     }
     syncHead();
@@ -1424,7 +1475,7 @@ buildCats();buildGrid();resize();refresh();
 requestAnimationFrame(loop);
 window.__toybox={parts:function(){return parts},joints:function(){return joints},poses:function(){return poses},
   addPart:addPart,createJoint:createJoint,setJointAngle:setJointAngle,pick:pick,project:project,
-  cam:cam,refresh:refresh,luaScript:luaScript,buildModelData:buildModelData,catalog:PART_CATALOG,cat:CAT};
+  cam:cam,refresh:refresh,luaScript:luaScript,snapOffset:snapOffset,moveSelected:moveSelected,buildModelData:buildModelData,catalog:PART_CATALOG,cat:CAT};
 
 </script>
 </body>
