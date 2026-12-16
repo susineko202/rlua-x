@@ -265,7 +265,7 @@ var CAT={};PART_CATALOG.forEach(function(c){CAT[c[0]]={type:c[0],name:c[1],cat:c
 var parts=[],joints=[],poses=[],selId=null,nextId=1,nextJoint=1,nextGroup=1,marker=true;
 var cam={yaw:-0.7,pitch:0.62,dist:28,tx:0,ty:1,tz:0,free:false,fx:0,fy:0,fz:0,fyaw:0,fpitch:0,fspeed:1};
 var undoStack=[],redoStack=[];
-var mode=null,jointFirst=null,groupSel=null,groupAddTarget=null,posePlay=null,jointPointMode="custom",jointConnectMode="connect",multiSel=null,playerShow=true;
+var mode=null,jointFirst=null,groupSel=null,groupAddTarget=null,posePlay=null,jointReturns={},poseReturn=null,jointPointMode="custom",jointConnectMode="connect",multiSel=null,playerShow=true;
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -776,10 +776,30 @@ function createJoint(first,second,pointMode,connectMode){
   selId=b.id;refresh();toast(cm==="pair"?("ペアで関節を作った！（"+jointPointLabel(pm)+"・位置そのまま）「動き」で回せる"):("関節で繋いだ！（"+jointPointLabel(pm)+"・接続）「動き」で回せる"));
 }
 function deleteJoint(id){
+  var j=joints.find(function(x){return x.id===id});if(!j)return;
   pushHistory();
-  joints=joints.filter(function(j){return j.id!==id});
+  j.playing=false;delete jointReturns[id];
+  setJointAngle(j,0);
+  joints=joints.filter(function(x){return x.id!==id});
   poses.forEach(function(ps){delete ps.angles[id]});
-  refresh();toast("関節を消した");
+  if(posePlay){delete posePlay.from[id];if(posePlay.start)delete posePlay.start[id]}
+  if(poseReturn){delete poseReturn.from[id];delete poseReturn.to[id]}
+  refresh();toast("関節を消した（元の形に戻した）");
+}
+function startJointReturn(j,toAngle){
+  if(Math.abs(j.angle-toAngle)<0.01){setJointAngle(j,toAngle);delete jointReturns[j.id];return}
+  jointReturns[j.id]={from:j.angle,to:toAngle,t:0,dur:0.35};
+}
+function stopJoint(j){
+  if(!j)return;
+  j.playing=false;
+  startJointReturn(j,j.returnAngle!==undefined?j.returnAngle:0);
+}
+function stopPosePlay(){
+  if(!posePlay)return;
+  var start=posePlay.start||{};
+  posePlay=null;
+  poseReturn={from:currentAngles(),to:start,t:0,dur:0.4};
 }
 
 /* ---------- mode banner ---------- */
@@ -1061,7 +1081,7 @@ function renderStruct(){
   if(joints.length)html+='<h3 class="subh">関節</h3>'+joints.map(function(j){
     var a=partById(j.a),b=partById(j.b);if(!a||!b)return"";
     return '<div class="row"><label>'+esc(CAT[a.type].name)+" ⟷ "+esc(CAT[b.type].name)+
-      "（"+jointPointLabel(j.pointMode)+"・"+jointConnectLabel(j.connectMode)+"・"+j.axis.toUpperCase()+"軸 "+Math.round(j.angle)+'°）</label><button data-deljoint="'+j.id+'">✕</button></div>'}).join("");
+      "（"+jointPointLabel(j.pointMode)+"・"+jointConnectLabel(j.connectMode)+"・"+j.axis.toUpperCase()+"軸 "+Math.round(j.angle)+'°）</label><button data-deljoint="'+j.id+'" class="danger" style="width:auto;padding:0 14px;font-size:13px">関節を消す</button></div>'}).join("");
   body.innerHTML=saveHtml+html;bindStructSave();
   body.querySelectorAll("[data-id]").forEach(function(b){b.addEventListener("click",function(){
     var id=+b.dataset.id;
@@ -1088,7 +1108,7 @@ function renderMotion(){
     '<div class="row"><label>プレイヤーが動きを真似する</label>'+
     '<button id="playerToggle" style="width:auto;padding:0 14px" class="'+(playerShow?"on":"")+'">'+(playerShow?"表示中":"非表示")+"</button></div>"+
     '<h3 class="subh">ポーズで動きを作る</h3>'+
-    '<p class="note">関節の角度を決めて「ポーズ追加」。ポーズを2つ以上作って再生すると、順番に動く。プレイヤーの腕も同じ動きを真似する。</p>'+
+    '<p class="note">関節の角度を決めて「ポーズ追加」。ポーズを2つ以上作って再生すると、順番に動く。止めたら再生前の元の角度に戻る。プレイヤーの腕も同じ動きを真似する。</p>'+
     '<div class="actions" style="padding-top:4px"><button id="poseAdd">＋ ポーズ追加</button>'+
     '<button id="poseCopy">今の動きをコピー</button></div>'+
     '<div class="actions" style="padding-top:8px;grid-template-columns:1fr">'+
@@ -1102,8 +1122,7 @@ function renderMotion(){
     var a=partById(j.a),b=partById(j.b);if(!a||!b)return"";
     function seg(attr,vals,cur){return '<div class="seg">'+vals.map(function(v){
       return '<button data-j="'+j.id+'" data-'+attr+'="'+v[0]+'" class="'+(String(cur)===String(v[0])?"on":"")+'">'+v[1]+"</button>"}).join("")+"</div>"}
-    return '<div class="joint-card"><div class="joint-head"><b>'+esc(CAT[a.type].name)+" ⟷ "+esc(CAT[b.type].name)+'</b>'+
-      '<button data-jdel="'+j.id+'">✕</button></div>'+
+    return '<div class="joint-card"><div class="joint-head"><b>'+esc(CAT[a.type].name)+" ⟷ "+esc(CAT[b.type].name)+'</b></div>'+
       '<div class="row"><label>関節の場所</label>'+seg("jpoint",[["center","中心"],["custom","カスタム"]],j.pointMode||"custom")+"</div>"+
       '<div class="row"><label>繋ぎ方</label>'+seg("jconnect",[["connect","接続"],["pair","ペア"]],j.connectMode||"connect")+"</div>"+
       '<div class="row"><label>回る軸</label>'+seg("axis",[["x","X"],["y","Y"],["z","Z"]],j.axis)+"</div>"+
@@ -1115,7 +1134,8 @@ function renderMotion(){
       '<div class="slider"><label>速さ（1往復の秒） '+fmt(j.dur)+'</label>'+
       '<input type="range" min="0.5" max="6" step="0.5" value="'+j.dur+'" data-jdur="'+j.id+'"></div>'+
       '<div class="row"><label>動き方</label>'+seg("jmode",[["pingpong","往復"],["loop","ループ"],["once","1回"]],j.mode)+"</div>"+
-      '<button class="wide '+(j.playing?"":"primary")+'" data-jplay="'+j.id+'">'+(j.playing?"■ 止める":"▶ この関節を動かす")+"</button></div>";
+      '<button class="wide '+(j.playing?"":"primary")+'" data-jplay="'+j.id+'">'+(j.playing?"■ 止める（元に戻る）":"▶ この関節を動かす")+"</button>"+
+      '<button class="wide danger" data-jdel="'+j.id+'" style="margin-top:8px">🗑 この関節を消す</button></div>';
   }).join("");
   body.innerHTML=html;
   $("#poseAdd").addEventListener("click",function(){
@@ -1130,9 +1150,10 @@ function renderMotion(){
     poses.push({angles:angles});refresh();toast("今の動きをコピーした（ポーズ"+poses.length+"）");
   });
   $("#posePlay").addEventListener("click",function(){
-    if(posePlay){posePlay=null;refresh();return}
+    if(posePlay){stopPosePlay();refresh();toast("止めた（元の角度に戻る）");return}
     if(poses.length<2){toast("ポーズを2つ以上作ってね");return}
-    posePlay={i:0,t:0,from:currentAngles()};refresh();toast("動き再生中");
+    poseReturn=null;jointReturns={};joints.forEach(function(j){j.playing=false});
+    posePlay={i:0,t:0,from:currentAngles(),start:currentAngles()};refresh();toast("動き再生中");
   });
   body.querySelectorAll("[data-poseapply]").forEach(function(b){b.addEventListener("click",function(){
     applyPose(poses[+b.dataset.poseapply]);refresh();
@@ -1159,7 +1180,7 @@ function renderMotion(){
   body.querySelectorAll("[data-jangle]").forEach(function(inp){
     inp.addEventListener("input",function(){
       var j=joints.find(function(x){return x.id===+inp.dataset.jangle});if(!j)return;
-      j.playing=false;setJointAngle(j,+inp.value);
+      j.playing=false;delete jointReturns[j.id];delete j.returnAngle;poseReturn=null;setJointAngle(j,+inp.value);
       var v=$("#jv"+j.id);if(v)v.textContent=Math.round(j.angle)+"°";
     });
     inp.addEventListener("change",refresh);
@@ -1174,8 +1195,10 @@ function renderMotion(){
   });
   body.querySelectorAll("[data-jplay]").forEach(function(b){b.addEventListener("click",function(){
     var j=joints.find(function(x){return x.id===+b.dataset.jplay});if(!j)return;
-    if(j.playing){j.playing=false;refresh();return}
+    if(j.playing){stopJoint(j);refresh();toast("止めた（元の角度に戻る）");return}
     if(j.min===j.max){toast("動きの範囲を広げてね");return}
+    delete jointReturns[j.id];poseReturn=null;
+    j.returnAngle=j.angle;
     j.playing=true;j.dir=j.angle>=j.max?-1:1;refresh();
   })});
   body.querySelectorAll("[data-jdel]").forEach(function(b){b.addEventListener("click",function(){deleteJoint(+b.dataset.jdel)})});
@@ -1185,12 +1208,30 @@ function applyPose(ps){if(!ps)return;joints.forEach(function(j){
   if(ps.angles[j.id]!==undefined)setJointAngle(j,ps.angles[j.id])})}
 function stepMotion(dt){
   var any=false;
+  Object.keys(jointReturns).forEach(function(id){
+    var r=jointReturns[id],j=joints.find(function(x){return x.id===+id});
+    if(!j){delete jointReturns[id];return}
+    any=true;r.t+=dt;
+    var k=clamp(r.t/r.dur,0,1),e=k*k*(3-2*k);
+    setJointAngle(j,r.from+(r.to-r.from)*e);
+    if(k>=1){delete jointReturns[id];setJointAngle(j,r.to);refresh()}
+  });
+  if(poseReturn){
+    any=true;poseReturn.t+=dt;
+    var pk=clamp(poseReturn.t/poseReturn.dur,0,1),pe=pk*pk*(3-2*pk);
+    joints.forEach(function(j){
+      var from=poseReturn.from[j.id]!==undefined?poseReturn.from[j.id]:j.angle;
+      var to=poseReturn.to[j.id]!==undefined?poseReturn.to[j.id]:from;
+      setJointAngle(j,from+(to-from)*pe);
+    });
+    if(pk>=1){poseReturn=null;refresh()}
+  }
   joints.forEach(function(j){
     if(!j.playing)return;any=true;
     var range=Math.abs(j.max-j.min),speed=range/Math.max(0.1,j.dur);
     var a=j.angle+j.dir*speed*dt;
     if(j.mode==="loop"){if(a>j.max)a=j.min;if(a<j.min)a=j.max}
-    else if(j.mode==="once"){if(a>=j.max){a=j.max;j.playing=false}if(a<=j.min&&j.dir<0){a=j.min;j.playing=false}}
+    else if(j.mode==="once"){if(a>=j.max){a=j.max;j.playing=false;setJointAngle(j,a);startJointReturn(j,j.returnAngle!==undefined?j.returnAngle:0);return}if(a<=j.min&&j.dir<0){a=j.min;j.playing=false;setJointAngle(j,a);startJointReturn(j,j.returnAngle!==undefined?j.returnAngle:0);return}}
     else{if(a>=j.max){a=j.max;j.dir=-1}if(a<=j.min){a=j.min;j.dir=1}}
     setJointAngle(j,a);
   });
@@ -1204,7 +1245,7 @@ function stepMotion(dt){
       setJointAngle(j,from+(to-from)*e);
     });
     if(k>=1){posePlay.i++;posePlay.t=0;posePlay.from=currentAngles();
-      if(posePlay.i>=poses.length){posePlay=null;refresh()}}
+      if(posePlay.i>=poses.length){stopPosePlay();refresh()}}
   }
   return any;
 }
@@ -2233,7 +2274,7 @@ if(gl){boxBuf={pos:buffer(BOX.pos),norm:buffer(BOX.norm),uv:buffer(BOX.uv)};edge
 buildCats();buildGrid();resize();var _loaded=loadSave();if(cam.free){cam.free=false}refresh();renderSavedTab();if(_loaded)toast("前回の作った物を読み込んだ");
 requestAnimationFrame(loop);
 window.__toybox={parts:function(){return parts},joints:function(){return joints},poses:function(){return poses},
-  addPart:addPart,createJoint:createJoint,setJointPointMode:setJointPointMode,getJointPointMode:function(){return jointPointMode},setExistingJointPointMode:setExistingJointPointMode,setJointConnectMode:setJointConnectMode,getJointConnectMode:function(){return jointConnectMode},setExistingJointConnectMode:setExistingJointConnectMode,toggleGroupHide:toggleGroupHide,toggleMulti:toggleMulti,getMultiSel:function(){return multiSel?Array.from(multiSel):[]},selectedParts:selectedParts,setJointAngle:setJointAngle,pick:pick,project:project,
+  addPart:addPart,createJoint:createJoint,setJointPointMode:setJointPointMode,getJointPointMode:function(){return jointPointMode},setExistingJointPointMode:setExistingJointPointMode,setJointConnectMode:setJointConnectMode,getJointConnectMode:function(){return jointConnectMode},setExistingJointConnectMode:setExistingJointConnectMode,toggleGroupHide:toggleGroupHide,toggleMulti:toggleMulti,getMultiSel:function(){return multiSel?Array.from(multiSel):[]},selectedParts:selectedParts,setJointAngle:setJointAngle,deleteJoint:deleteJoint,stopJoint:stopJoint,stopPosePlay:stopPosePlay,isJointReturning:function(id){return !!jointReturns[id]},isPoseReturning:function(){return !!poseReturn},getPosePlay:function(){return posePlay},pick:pick,project:project,
   get cam(){return cam},setFreeCam:setFreeCam,isFreeCam:function(){return !!cam.free},stepFreeCam:stepFreeCam,freeKeys:freeKeys,refresh:refresh,luaScript:luaScript,moveSelected:moveSelected,saveState:saveState,loadSave:loadSave,toggleGroupAdd:toggleGroupAdd,addCurrentToSavedList:addCurrentToSavedList,getSavedList:getSavedList,renderSavedTab:renderSavedTab,thumbForData:thumbForData,get playerShow(){return playerShow},setPlayerShow:function(v){playerShow=!!v;renderMotion()},getMode:function(){return mode},buildModelData:buildModelData,catalog:PART_CATALOG,cat:CAT};
 
 </script>
