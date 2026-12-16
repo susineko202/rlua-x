@@ -352,10 +352,10 @@ body.bgoff .keycard::before,body.bgoff .loadcard::before{background-image:none!i
   z-index:30;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .reopen.show{display:flex;animation:tankpulse 1.2s ease-in-out infinite alternate}
 .reopen.dragging{cursor:grabbing;animation:none;transform:scale(1.04)}
-.reopen svg{width:34px;height:26px;flex:none;pointer-events:none}
+.reopen svg{width:34px;height:26px;flex:none;pointer-events:none;animation:sideIconSpin 3.2s linear infinite}
 .reopen span{pointer-events:none;line-height:1}
 @keyframes tankpulse{from{border-color:rgba(200,200,200,.70)}to{border-color:rgba(200,200,200,.95)}}
-@media(prefers-reduced-motion:reduce){.reopen.show{animation:none}}
+@media(prefers-reduced-motion:reduce){.reopen.show{animation:none}.reopen svg{animation:none}}
 .toast{position:absolute;left:50%;bottom:24px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
   transition:.22s;z-index:50;background:#fff;color:#000;font-size:13px;font-weight:750;
   padding:11px 17px;border-radius:999px;box-shadow:0 12px 34px rgba(0,0,0,.5);max-width:88%;text-align:center}
