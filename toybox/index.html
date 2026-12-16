@@ -29,7 +29,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #selbar{flex:none;display:none;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line)}
 #selbar.show{display:flex}
 #selbar .name{flex:1;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-nav{flex:none;display:grid;grid-template-columns:1.25fr .8fr .8fr .8fr .8fr 1.15fr;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#121619;border-top:1px solid var(--line)}
+nav{flex:none;display:grid;grid-template-columns:.8fr 1.25fr .8fr .8fr .8fr 1.15fr;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#121619;border-top:1px solid var(--line)}
 nav button{min-height:52px;font-size:12.5px;white-space:nowrap;padding:8px 4px}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);border-radius:20px 20px 0 0;max-height:84dvh;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
 .sheet.show{display:flex}
@@ -89,7 +89,25 @@ button.wide{width:100%;margin-top:12px;min-height:48px}
 button.on{border-color:var(--accent);color:var(--accent)}
 #selbar{flex-wrap:wrap}
 #selbar button{padding:8px 9px;font-size:13px}
-@media(min-width:760px){.sheet{left:50%;right:auto;width:560px;transform:translateX(-50%)}.grid{grid-template-columns:repeat(4,1fr)}}
+/* 調整は左側・小さめGUI（3Dを見ながら調整できる） */
+#sheetAdjust{left:0;right:auto;top:0;bottom:0;width:min(248px,68vw);max-height:none;border-radius:0 16px 16px 0;border-top:none;border-right:1px solid var(--line);z-index:25}
+#sheetAdjust .sheet-head{padding:10px 12px 6px}
+#sheetAdjust .sheet-head h2{font-size:14px}
+#sheetAdjust .sheet-body{padding:0 10px 14px}
+#sheetAdjust .icon{width:36px;min-height:36px;font-size:15px}
+#sheetAdjust .pad{grid-template-columns:repeat(3,48px);gap:6px;padding:8px 0 2px}
+#sheetAdjust .pad button{min-height:42px;font-size:17px}
+#sheetAdjust .row{padding:6px 0;gap:6px}
+#sheetAdjust .row label{font-size:12.5px}
+#sheetAdjust .row .val{min-width:44px;font-size:13px}
+#sheetAdjust .row button{width:38px;min-height:38px;font-size:16px}
+#sheetAdjust .rot{gap:6px;padding:6px 0}
+#sheetAdjust .rot button{min-height:38px;padding:4px 2px;font-size:13px}
+#sheetAdjust .actions{gap:6px;padding-top:10px}
+#sheetAdjust .actions button{min-height:40px;padding:6px 4px;font-size:13px}
+#sheetAdjust .empty{padding:10px 0;font-size:12.5px}
+@media(min-width:760px){.sheet{left:50%;right:auto;width:560px;transform:translateX(-50%)}.grid{grid-template-columns:repeat(4,1fr)}
+#sheetAdjust{left:0;width:260px;transform:none}}
 </style>
 </head>
 <body>
@@ -99,6 +117,7 @@ button.on{border-color:var(--accent);color:var(--accent)}
   <button class="icon on" id="btnMarker" aria-label="中心マーカー">◎</button>
   <button class="icon" id="btnUndo" aria-label="元に戻す">↩</button>
   <button class="icon" id="btnRedo" aria-label="やり直す">↪</button>
+  <button class="icon" id="btnSave" aria-label="保存">💾</button>
 </header>
 <div id="stage">
   <canvas id="cv"></canvas><canvas id="ov"></canvas>
@@ -109,14 +128,15 @@ button.on{border-color:var(--accent);color:var(--accent)}
   <div class="name" id="selName"></div>
   <button id="btnFix">固定</button>
   <button id="btnGroup">グループ化</button>
+  <button id="btnGroupAdd">グループに追加</button>
   <button id="btnDup">複製</button>
   <button id="btnDel" class="danger">削除</button>
 </div>
 <nav>
+  <button id="navAdjust">調整</button>
   <button class="primary" id="navAdd">＋ パーツ</button>
   <button id="navJoint">関節</button>
   <button id="navMotion">動き</button>
-  <button id="navAdjust">調整</button>
   <button id="navStruct">構造</button>
   <button id="navScript">Scriptコピー</button>
 </nav>
@@ -156,7 +176,7 @@ var CAT={};PART_CATALOG.forEach(function(c){CAT[c[0]]={type:c[0],name:c[1],cat:c
 var parts=[],joints=[],poses=[],selId=null,nextId=1,nextJoint=1,nextGroup=1,marker=true;
 var cam={yaw:-0.7,pitch:0.62,dist:28,tx:0,ty:1,tz:0};
 var undoStack=[],redoStack=[];
-var mode=null,jointFirst=null,groupSel=null,posePlay=null;
+var mode=null,jointFirst=null,groupSel=null,groupAddTarget=null,posePlay=null;
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -168,7 +188,7 @@ function snapshot(){return JSON.stringify({parts:parts,joints:joints,poses:poses
 function pushHistory(){undoStack.push(snapshot());if(undoStack.length>60)undoStack.shift();redoStack=[];syncHead()}
 function restore(json){var s=JSON.parse(json);parts=s.parts;joints=s.joints||[];poses=s.poses||[];nextId=s.nextId;nextJoint=s.nextJoint||1;nextGroup=s.nextGroup||1;selId=s.selId;if(!sel())selId=parts.length?parts[parts.length-1].id:null;refresh()}
 function groupMembers(p){if(!p||!p.groupId)return p?[p]:[];return parts.filter(function(x){return x.groupId===p.groupId})}
-var MOVE_STEP=0.2;
+var MOVE_STEP=0.1;
 function syncHead(){
   $("#count").textContent=parts.length+" パーツ";
   $("#btnUndo").disabled=!undoStack.length;$("#btnRedo").disabled=!redoStack.length;
@@ -179,7 +199,34 @@ function syncHead(){
     $("#btnGroup").textContent=p.groupId?"グループ解除":"グループ化";}
   $("#navJoint").classList.toggle("on",mode==="joint");
 }
-function refresh(){syncHead();renderStruct();renderAdjust();renderMotion()}
+function refresh(){syncHead();renderStruct();renderAdjust();renderMotion();queueSave()}
+/* ---------- save (作った物を保存) ---------- */
+var SAVE_KEY="toybox-studio-save-v1",saveTimer=null;
+function saveState(showToast){
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,savedAt:Date.now(),parts:parts,joints:joints,poses:poses,
+      nextId:nextId,nextJoint:nextJoint,nextGroup:nextGroup,selId:selId,cam:cam}));
+    if(showToast)toast("保存した（"+parts.length+"パーツ）");
+    return true;
+  }catch(e){if(showToast)toast("保存できんかった");return false}
+}
+function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){saveState(false)},350)}
+function loadSave(){
+  try{
+    var raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
+    var d=JSON.parse(raw);if(!d||!Array.isArray(d.parts))return false;
+    parts=d.parts.filter(function(x){return x&&CAT[x.type]});
+    joints=Array.isArray(d.joints)?d.joints.filter(function(j){return partById(j.a)&&partById(j.b)}):[];
+    poses=Array.isArray(d.poses)?d.poses:[];
+    nextId=d.nextId||(parts.reduce(function(m,x){return Math.max(m,x.id)},0)+1);
+    nextJoint=d.nextJoint||1;nextGroup=d.nextGroup||1;selId=d.selId;
+    if(!sel())selId=parts.length?parts[parts.length-1].id:null;
+    if(d.cam&&typeof d.cam.yaw==="number")cam=d.cam;
+    return parts.length>0;
+  }catch(e){return false}
+}
+window.addEventListener("beforeunload",function(){saveState(false)});
+document.addEventListener("visibilitychange",function(){if(document.hidden)saveState(false)});
 
 /* ---------- math ---------- */
 function rad(d){return d*Math.PI/180} function deg(r){return r*180/Math.PI}
@@ -253,7 +300,7 @@ function pick(sx,sy){
 }
 
 /* ---------- sheets ---------- */
-function openSheet(id){closeSheets();$(id).classList.add("show");$("#scrim").classList.add("show")}
+function openSheet(id){closeSheets();$(id).classList.add("show");if(id!=="#sheetAdjust")$("#scrim").classList.add("show")}
 function closeSheets(){document.querySelectorAll(".sheet").forEach(function(s){s.classList.remove("show")});$("#scrim").classList.remove("show")}
 $("#scrim").addEventListener("click",closeSheets);
 document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",closeSheets)});
@@ -346,12 +393,19 @@ function setMode(m,text){
   mode=m;
   var bar=$("#modebar");
   if(m){bar.classList.add("show");$("#modeText").textContent=text;
-    $("#modeDone").style.display=(m==="group")?"block":"none";}
+    $("#modeDone").style.display=(m==="group"||m==="groupadd")?"block":"none";}
   else bar.classList.remove("show");
   syncHead();
 }
-$("#modeCancel").addEventListener("click",function(){jointFirst=null;groupSel=null;setMode(null);toast("やめた")});
+$("#modeCancel").addEventListener("click",function(){jointFirst=null;groupSel=null;groupAddTarget=null;setMode(null);toast("やめた")});
 $("#modeDone").addEventListener("click",function(){
+  if(mode==="groupadd"){
+    if(!groupSel||!groupSel.size){toast("追加したいパーツをタップしてね");return}
+    pushHistory();var tg=groupAddTarget,n=0;
+    groupSel.forEach(function(id){var p=partById(id);if(p&&p.groupId!==tg){p.groupId=tg;n++}});
+    groupSel=null;groupAddTarget=null;setMode(null);refresh();
+    toast(n+"個をグループに追加した！");return;
+  }
   if(mode!=="group")return;
   if(!groupSel||groupSel.size<2){toast("2つ以上タップしてね");return}
   pushHistory();var gid=nextGroup++;
@@ -381,17 +435,18 @@ function renderAdjust(){
     return '<div class="row"><label>'+label+'</label><button data-k="'+key+'" data-d="'+(-step)+'">−</button><div class="val">'+fmt(p[key])+'</div><button data-k="'+key+'" data-d="'+step+'">＋</button></div>';
   }
   body.innerHTML=
-    '<div class="empty" style="padding:8px 0 0">移動は0.2ずつ</div>'+
+    '<div class="empty" style="padding:8px 0 0">移動は0.1ずつ</div>'+
     '<div class="pad">'+
-    '<button class="blank"></button><button data-move="0,-0.2">↑</button><button class="blank"></button>'+
-    '<button data-move="-0.2,0">←</button><button data-move="0,0.2">↓</button><button data-move="0.2,0">→</button></div>'+
-    row("左右 X","x",0.2)+row("高さ Y","y",0.2)+row("前後 Z","z",0.2)+
+    '<button class="blank"></button><button data-move="0,-0.1">↑</button><button class="blank"></button>'+
+    '<button data-move="-0.1,0">←</button><button data-move="0,0.1">↓</button><button data-move="0.1,0">→</button></div>'+
+    row("左右 X","x",0.1)+row("高さ Y","y",0.1)+row("前後 Z","z",0.1)+
     '<div class="row"><label>向き Y（回転）</label></div><div class="rot">'+
     [0,90,180,270].map(function(a){return '<button data-rot="'+a+'" class="'+(Math.round(p.ry)===a?"on":"")+'">'+a+"°</button>"}).join("")+"</div>"+
     row("傾き X","rx",15)+row("傾き Z","rz",15)+
     row("大きさ","scale",0.1)+
     '<div class="actions"><button id="adjFix">'+(p.fixed?"固定解除":"固定する")+'</button>'+
     '<button id="adjGroup">'+(p.groupId?"グループ解除":"グループ化")+'</button></div>'+
+    '<div class="actions"><button id="adjGroupAdd">グループに追加</button></div>'+
     '<div class="actions"><button id="adjDup">複製</button><button id="adjDel" class="danger">削除</button></div>';
   body.querySelectorAll("[data-k]").forEach(function(b){b.addEventListener("click",function(){
     var k=b.dataset.k,d=parseFloat(b.dataset.d);
@@ -410,6 +465,7 @@ function renderAdjust(){
   })});
   $("#adjFix").addEventListener("click",toggleFix);
   $("#adjGroup").addEventListener("click",toggleGroup);
+  $("#adjGroupAdd").addEventListener("click",toggleGroupAdd);
   $("#adjDup").addEventListener("click",duplicate);
   $("#adjDel").addEventListener("click",removeSel);
 }
@@ -426,6 +482,20 @@ function toggleGroup(){
   closeSheets();groupSel=new Set([p.id]);
   setMode("group","グループに入れるパーツをタップ → 完了");
 }
+function toggleGroupAdd(){
+  var p=sel();if(!p)return;
+  closeSheets();
+  if(p.groupId){
+    var others=parts.filter(function(q){return q.groupId!==p.groupId});
+    if(!others.length){toast("追加できるパーツが無いよ");return}
+    groupAddTarget=p.groupId;groupSel=new Set();
+    setMode("groupadd","グループに追加したいパーツをタップ → 完了（空き場所ドラッグで視点）");
+  }else{
+    if(!parts.some(function(q){return q.groupId})){toast("先にグループを作ってね");return}
+    groupAddTarget=null;groupSel=new Set([p.id]);
+    setMode("groupadd","入りたいグループのパーツをタップ（空き場所ドラッグで視点）");
+  }
+}
 function duplicate(){var p=sel();if(!p)return;pushHistory();
   var q=JSON.parse(JSON.stringify(p));q.id=nextId++;q.x+=3;q.z+=3;q.fixed=false;q.groupId=null;
   parts.push(q);selId=q.id;refresh();toast("複製した")}
@@ -437,11 +507,26 @@ $("#btnDup").addEventListener("click",duplicate);
 $("#btnDel").addEventListener("click",removeSel);
 $("#btnFix").addEventListener("click",toggleFix);
 $("#btnGroup").addEventListener("click",toggleGroup);
+$("#btnGroupAdd").addEventListener("click",toggleGroupAdd);
 
 /* ---------- structure ---------- */
+function bindStructSave(){
+  var sv=$("#structSave"),cl=$("#structClear");
+  if(sv)sv.addEventListener("click",function(){saveState(true)});
+  if(cl)cl.addEventListener("click",function(){
+    if(!parts.length)return;
+    if(!confirm("作った物を全部消してまっさらにする？"))return;
+    pushHistory();parts=[];joints=[];poses=[];selId=null;
+    jointFirst=null;groupSel=null;groupAddTarget=null;setMode(null);
+    refresh();saveState(false);toast("まっさらにした（↩で戻せる）");
+  });
+}
 function renderStruct(){
   var body=$("#structBody");
-  if(!parts.length){body.innerHTML='<div class="empty">まだ何も無いよ</div>';return}
+  var saveHtml='<p class="note">作った物は自動で保存される（次に開いた時も残る）</p>'+
+    '<div class="actions" style="padding-top:4px"><button id="structSave" class="primary">💾 今すぐ保存</button>'+
+    '<button id="structClear" class="danger">まっさらにする</button></div>';
+  if(!parts.length){body.innerHTML=saveHtml+'<div class="empty">まだ何も無いよ</div>';bindStructSave();return}
   var html=parts.map(function(p,i){
     var badges=(p.fixed?' <span class="badge fix">固定</span>':"")+(p.groupId?' <span class="badge grp">グループ'+p.groupId+"</span>":"")+
       (joints.some(function(j){return j.a===p.id||j.b===p.id})?' <span class="badge jnt">関節</span>':"");
@@ -451,7 +536,7 @@ function renderStruct(){
     var a=partById(j.a),b=partById(j.b);if(!a||!b)return"";
     return '<div class="row"><label>'+esc(CAT[a.type].name)+" ⟷ "+esc(CAT[b.type].name)+
       "（"+j.axis.toUpperCase()+"軸 "+Math.round(j.angle)+'°）</label><button data-deljoint="'+j.id+'">✕</button></div>'}).join("");
-  body.innerHTML=html;
+  body.innerHTML=saveHtml+html;bindStructSave();
   body.querySelectorAll("[data-id]").forEach(function(b){b.addEventListener("click",function(){
     selId=+b.dataset.id;closeSheets();refresh();
   })});
@@ -570,6 +655,7 @@ $("#navAdd").addEventListener("click",function(){openSheet("#sheetPalette")});
 $("#navAdjust").addEventListener("click",function(){renderAdjust();openSheet("#sheetAdjust")});
 $("#navStruct").addEventListener("click",function(){renderStruct();openSheet("#sheetStruct")});
 $("#navMotion").addEventListener("click",function(){renderMotion();openSheet("#sheetMotion")});
+$("#btnSave").addEventListener("click",function(){saveState(true)});
 $("#btnMarker").addEventListener("click",function(){marker=!marker;this.classList.toggle("on",marker)});
 $("#btnUndo").addEventListener("click",function(){if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop())});
 $("#btnRedo").addEventListener("click",function(){if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop())});
@@ -1259,7 +1345,7 @@ function drawGL(){
   gl.disable(gl.DEPTH_TEST);
   parts.forEach(function(p){
     var col=null;
-    if(mode==="group"&&groupSel&&groupSel.has(p.id))col=[0.1,0.78,0.72,1];
+    if((mode==="group"||mode==="groupadd")&&groupSel&&groupSel.has(p.id))col=[0.1,0.78,0.72,1];
     else if(p.id===selId)col=[0.1,0.78,0.72,1];
     else if(p.groupId&&sel()&&sel().groupId===p.groupId)col=[0.1,0.78,0.72,0.55];
     else if(p.fixed)col=[0.98,0.45,0.09,0.9];
@@ -1329,7 +1415,7 @@ function loop(now){
 /* ---------- touch ---------- */
 var pointers={},drag=null,pinchDist=0;
 cv.addEventListener("pointerdown",function(e){
-  cv.setPointerCapture(e.pointerId);
+  try{cv.setPointerCapture(e.pointerId)}catch(_e){}
   pointers[e.pointerId]={x:e.offsetX,y:e.offsetY};
   var ids=Object.keys(pointers);
   if(ids.length===2){
@@ -1354,7 +1440,11 @@ cv.addEventListener("pointermove",function(e){
   if(!drag)return;
   var dx=e.offsetX-prev.x,dy=e.offsetY-prev.y;
   if(Math.abs(e.offsetX-drag.x)+Math.abs(e.offsetY-drag.y)>7)drag.moved=true;
-  if(!drag.moved||mode!==null)return;
+  if(!drag.moved)return;
+  if(mode!==null){
+    if(!drag.hit){cam.yaw-=dx*0.008;cam.pitch=clamp(cam.pitch+dy*0.006,0.08,1.45)}
+    return;
+  }
   var p=drag.hit?partById(drag.hit.id):null;
   if(p){
     if(p.fixed)return;
@@ -1393,6 +1483,21 @@ function endPointer(e){
         setMode("joint","② 繋げたい場所をタップ");refresh()}
       else if(hit.id===jointFirst.id)toast("別のパーツをタップしてね");
       else{var first=jointFirst;jointFirst=null;setMode(null);createJoint(first,hit)}
+    }else if(mode==="groupadd"){
+      if(!hit){/* 空き場所タップは何もしない（ドラッグで視点） */}
+      else if(groupAddTarget!==null){
+        if(hit.id!==selId&&partById(hit.id)&&partById(hit.id).groupId!==groupAddTarget){
+          if(groupSel.has(hit.id))groupSel.delete(hit.id);else groupSel.add(hit.id);
+          $("#modeText").textContent="グループに追加："+groupSel.size+"個選択中 → 完了";
+        }else toast("もうグループに入ってるよ");
+        syncHead();
+      }else{
+        var hp=partById(hit.id);
+        if(hp&&hp.groupId){
+          pushHistory();var me=sel();if(me)me.groupId=hp.groupId;
+          groupSel=null;setMode(null);refresh();toast("グループに追加した！");
+        }else toast("グループのパーツをタップしてね");
+      }
     }else if(mode==="group"){
       if(hit){if(groupSel.has(hit.id))groupSel.delete(hit.id);else groupSel.add(hit.id);
         selId=hit.id;syncHead();
@@ -1423,11 +1528,11 @@ if(gl){boxBuf={pos:buffer(BOX.pos),norm:buffer(BOX.norm),uv:buffer(BOX.uv)};edge
       shPos.push(v[0],v[1],v[2]);shNorm.push(0,1,0);shUv.push(0,0)});}
   shadowBuf={pos:buffer(new Float32Array(shPos)),norm:buffer(new Float32Array(shNorm)),
              uv:buffer(new Float32Array(shUv)),count:shPos.length/3};}
-buildCats();buildGrid();resize();refresh();
+buildCats();buildGrid();resize();var _loaded=loadSave();refresh();if(_loaded)toast("前回の作った物を読み込んだ");
 requestAnimationFrame(loop);
 window.__toybox={parts:function(){return parts},joints:function(){return joints},poses:function(){return poses},
   addPart:addPart,createJoint:createJoint,setJointAngle:setJointAngle,pick:pick,project:project,
-  cam:cam,refresh:refresh,luaScript:luaScript,moveSelected:moveSelected,buildModelData:buildModelData,catalog:PART_CATALOG,cat:CAT};
+  cam:cam,refresh:refresh,luaScript:luaScript,moveSelected:moveSelected,saveState:saveState,loadSave:loadSave,toggleGroupAdd:toggleGroupAdd,getMode:function(){return mode},buildModelData:buildModelData,catalog:PART_CATALOG,cat:CAT};
 
 </script>
 </body>
