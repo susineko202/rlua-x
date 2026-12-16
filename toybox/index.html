@@ -1416,16 +1416,18 @@ function drawGL(){
       uUseCol=gl.getUniformLocation(prog,"uUseCol");
   gl.uniform1i(uTex,0);gl.uniform1f(uUseCol,0);gl.uniform1f(uTexMix,0);
   gl.bindTexture(gl.TEXTURE_2D,whiteTex);
-  /* floor */
+  /* floor (fade out at low camera angles so the underside is visible) */
+  var floorA=clamp((cam.pitch+0.05)/0.2,0,1);
+  gl.depthMask(floorA>=1);
   attrib("aPos",boxBuf.pos,3);attrib("aNorm",boxBuf.norm,3);attrib("aUv",boxBuf.uv,2);attrib("aCol",zeroColBuf,3);
   var fm=[30,0,0,0, 0,0.04,0,0, 0,0,30,0, 0,-0.03,0,1];
   gl.uniformMatrix4fv(uMVP,false,mat4Mul(vp,fm));gl.uniformMatrix4fv(uModel,false,fm);
-  gl.uniform4fv(uColor,[0.10,0.12,0.14,1]);gl.drawArrays(gl.TRIANGLES,0,36);
+  gl.uniform4fv(uColor,[0.10,0.12,0.14,floorA]);gl.drawArrays(gl.TRIANGLES,0,36);
   /* floor grid */
   attrib("aPos",gridBuf.pos,3);attrib("aNorm",gridBuf.norm,3);attrib("aUv",gridBuf.uv,2);attrib("aCol",zeroColBuf,3);
   gl.uniformMatrix4fv(uMVP,false,vp);
   gl.uniformMatrix4fv(uModel,false,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
-  gl.uniform4fv(uColor,[1,1,1,0.13]);
+  gl.uniform4fv(uColor,[1,1,1,0.13*floorA]);
   gl.drawArrays(gl.LINES,0,gridBuf.count);
   /* soft shadows */
   attrib("aPos",shadowBuf.pos,3);attrib("aNorm",shadowBuf.norm,3);attrib("aUv",shadowBuf.uv,2);attrib("aCol",zeroColBuf,3);
@@ -1434,7 +1436,7 @@ function drawGL(){
     var d=partDims(p),a=clamp(0.34-Math.max(0,p.y-d[1]/2)*0.03,0.08,0.34);
     var sm=[d[0]*0.72,0,0,0, 0,1,0,0, 0,0,d[2]*0.72,0, p.x,0.015,p.z,1];
     gl.uniformMatrix4fv(uMVP,false,mat4Mul(vp,sm));gl.uniformMatrix4fv(uModel,false,sm);
-    gl.uniform4fv(uColor,[0,0,0,a]);gl.drawArrays(gl.TRIANGLES,0,shadowBuf.count);
+    gl.uniform4fv(uColor,[0,0,0,a*floorA]);gl.drawArrays(gl.TRIANGLES,0,shadowBuf.count);
   });
   gl.depthMask(true);
   /* parts: real 3D geometry per kind */
@@ -1587,7 +1589,7 @@ cv.addEventListener("pointermove",function(e){
   if(Math.abs(e.offsetX-drag.x)+Math.abs(e.offsetY-drag.y)>7)drag.moved=true;
   if(!drag.moved)return;
   if(mode!==null){
-    if(!drag.hit){cam.yaw-=dx*0.008;cam.pitch=clamp(cam.pitch+dy*0.006,0.08,1.45)}
+    if(!drag.hit){cam.yaw-=dx*0.008;cam.pitch=clamp(cam.pitch+dy*0.006,-1.35,1.45)}
     return;
   }
   var p=drag.hit?partById(drag.hit.id):null;
@@ -1615,7 +1617,7 @@ cv.addEventListener("pointermove",function(e){
     syncHead();
   }else{
     cam.yaw-=dx*0.008;
-    cam.pitch=clamp(cam.pitch+dy*0.006,0.08,1.45);
+    cam.pitch=clamp(cam.pitch+dy*0.006,-1.35,1.45);
   }
 });
 function endPointer(e){
