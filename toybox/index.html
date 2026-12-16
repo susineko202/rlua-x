@@ -667,6 +667,12 @@ function addPart(type){
 
 /* ---------- joint core ---------- */
 function jointOfB(id){return joints.find(function(j){return j.b===id})||null}
+function moveGroupBy(p,delta){
+  var ms=groupMembers(p);
+  if(ms.every(function(q){return q.fixed}))return false;
+  ms.forEach(function(q){q.x+=delta[0];q.y+=delta[1];q.z+=delta[2]});
+  return true;
+}
 function setJointAngle(j,angle){
   j.angle=angle;
   var a=partById(j.a);if(!a)return;
@@ -674,7 +680,7 @@ function setJointAngle(j,angle){
   var delta=vsub(pivotNow,j.pivot);
   var R=axisRot(j.axis,angle);
   j.members.forEach(function(m){
-    var p=partById(m.id);if(!p||p.fixed)return;
+    var p=partById(m.id);if(!p||p.fixed||p.id===j.a)return;
     var rel=vsub(m.pos,j.pivot);
     var np=vadd(vadd(j.pivot,m3apply(R,rel)),delta);
     p.x=np[0];p.y=np[1];p.z=np[2];
@@ -686,7 +692,7 @@ function setJointAngle(j,angle){
 function reapplyJointsFrom(aId){joints.forEach(function(j){if(j.a===aId)setJointAngle(j,j.angle)})}
 function snapshotAssembly(j){
   var b=partById(j.b);
-  j.members=groupMembers(b).map(function(p){return{id:p.id,pos:[p.x,p.y,p.z],rot:[p.rx||0,p.ry||0,p.rz||0]}});
+  j.members=groupMembers(b).filter(function(p){return p.id!==j.a}).map(function(p){return{id:p.id,pos:[p.x,p.y,p.z],rot:[p.rx||0,p.ry||0,p.rz||0]}});
   var a=partById(j.a);j.pivot=a?worldPoint(a,j.pa):[0,0,0];
 }
 function jointPointLabel(m){return m==="center"?"中心":"カスタム"}
@@ -705,9 +711,7 @@ function setExistingJointConnectMode(j,m){
   j.connectMode=m;
   if(m==="connect"){
     var wa=worldPoint(a,j.pa),wb=worldPoint(b,j.pb),delta=vsub(wa,wb);
-    if(!b.fixed){groupMembers(b).forEach(function(p){if(!p.fixed){p.x+=delta[0];p.y+=delta[1];p.z+=delta[2]}})}
-    else if(!a.fixed){groupMembers(a).forEach(function(p){if(!p.fixed){p.x-=delta[0];p.y-=delta[1];p.z-=delta[2]}})}
-    else toast("両方固定やから位置はそのまま");
+    if(!moveGroupBy(b,delta)&&!moveGroupBy(a,[-delta[0],-delta[1],-delta[2]]))toast("両方固定やから位置はそのまま");
   }
   snapshotAssembly(j);j.angle=0;refresh();
   toast("関節を「"+jointConnectLabel(m)+"」にした"+(m==="pair"?"（位置はそのまま）":""));
@@ -755,9 +759,7 @@ function setExistingJointPointMode(j,m){
   j.pb=(m==="center")?[0,0,0]:j.customPb.slice();
   if((j.connectMode||"connect")==="connect"){
     var wa=worldPoint(a,j.pa),wb=worldPoint(b,j.pb),delta=vsub(wa,wb);
-    if(!b.fixed){groupMembers(b).forEach(function(p){if(!p.fixed){p.x+=delta[0];p.y+=delta[1];p.z+=delta[2]}})}
-    else if(!a.fixed){groupMembers(a).forEach(function(p){if(!p.fixed){p.x-=delta[0];p.y-=delta[1];p.z-=delta[2]}})}
-    else toast("両方固定やから位置はそのまま");
+    if(!moveGroupBy(b,delta)&&!moveGroupBy(a,[-delta[0],-delta[1],-delta[2]]))toast("両方固定やから位置はそのまま");
   }
   snapshotAssembly(j);j.angle=0;refresh();
   toast("関節の場所を「"+jointPointLabel(m)+"」にした");
@@ -771,9 +773,7 @@ function createJoint(first,second,pointMode,connectMode){
   var wa=worldPoint(a,first.norm),wb=worldPoint(b,second.norm);
   if(cm==="connect"){
     var delta=vsub(wa,wb);
-    if(!b.fixed){groupMembers(b).forEach(function(p){if(!p.fixed){p.x+=delta[0];p.y+=delta[1];p.z+=delta[2]}})}
-    else if(!a.fixed){groupMembers(a).forEach(function(p){if(!p.fixed){p.x-=delta[0];p.y-=delta[1];p.z-=delta[2]}})}
-    else toast("両方固定やから位置はそのまま繋いだ");
+    if(!moveGroupBy(b,delta)&&!moveGroupBy(a,[-delta[0],-delta[1],-delta[2]]))toast("両方固定やから位置はそのまま繋いだ");
   }
   var pm=(pointMode==="center"||pointMode==="custom")?pointMode:jointPointMode;
   var j={id:nextJoint++,a:a.id,b:b.id,pa:first.norm.slice(),pb:second.norm.slice(),
@@ -914,9 +914,12 @@ $("#navJoint").addEventListener("click",function(){
 /* ---------- adjust ---------- */
 function shiftJointSnapshots(movedIds,dx,dy,dz){
   joints.forEach(function(j){
-    if(movedIds.has(j.b)&&!movedIds.has(j.a)&&Array.isArray(j.members)){
+    var aIn=movedIds.has(j.a),bIn=movedIds.has(j.b);
+    if(bIn&&Array.isArray(j.members)){
       j.members.forEach(function(m){m.pos[0]+=dx;m.pos[1]+=dy;m.pos[2]+=dz});
     }
+    if(aIn&&bIn&&Array.isArray(j.pivot)){j.pivot[0]+=dx;j.pivot[1]+=dy;j.pivot[2]+=dz}
+    else if(aIn&&!bIn)setJointAngle(j,j.angle);
   });
 }
 function moveSelected(dx,dy,dz){
@@ -924,13 +927,12 @@ function moveSelected(dx,dy,dz){
   var all=expandedSelected();
   if(all.length===1&&p.fixed){toast("固定中やから動かへん");return}
   if(all.length===1&&jointOfB(p.id)){toast("関節側はドラッグ／動きで回してね");return}
-  var members=all.filter(function(q){return !q.fixed});
-  if(!members.length){toast("固定中やから動かへん");return}
+  if(all.every(function(q){return q.fixed})){toast("全部固定中やから動かへん");return}
+  var members=all;
   pushHistory();
   var movedIds=new Set(members.map(function(q){return q.id}));
   members.forEach(function(q){q.x+=dx;q.y=Math.max(0,q.y+dy);q.z+=dz});
   shiftJointSnapshots(movedIds,dx,dy,dz);
-  members.forEach(function(q){reapplyJointsFrom(q.id)});
   refresh();
 }
 function renderAdjust(){
@@ -967,8 +969,8 @@ function renderAdjust(){
     var d=b.dataset.move.split(",");moveSelected(+d[0],0,+d[1]);
   })});
   body.querySelectorAll("[data-rot]").forEach(function(b){b.addEventListener("click",function(){
-    var members=expandedSelected().filter(function(q){return !q.fixed});
-    if(!members.length){toast("固定中やから動かへん");return}
+    var members=expandedSelected();
+    if(members.every(function(q){return q.fixed})){toast("全部固定中やから動かへん");return}
     pushHistory();
     var delta=+b.dataset.rot-(p.ry||0);
     if(members.length>1&&delta){
@@ -981,9 +983,16 @@ function renderAdjust(){
         q.ry=((q.ry||0)+delta)%360;
       });
       var movedIds2=new Set(members.map(function(q){return q.id}));
-      joints.forEach(function(j){if(movedIds2.has(j.b)&&!movedIds2.has(j.a))snapshotAssembly(j)});
+      joints.forEach(function(j){
+        var aIn=movedIds2.has(j.a),bIn=movedIds2.has(j.b);
+        function rotPt(pt){var ox=pt[0]-cx,oz=pt[2]-cz;pt[0]=Math.round((cx+ox*c+oz*sn)*100)/100;pt[2]=Math.round((cz-ox*sn+oz*c)*100)/100}
+        if(bIn&&Array.isArray(j.members))j.members.forEach(function(m){rotPt(m.pos);m.rot[1]=((m.rot[1]||0)+delta)%360});
+        if(aIn&&bIn&&Array.isArray(j.pivot))rotPt(j.pivot);
+        else if(aIn&&!bIn)setJointAngle(j,j.angle);
+      });
     }else p.ry=+b.dataset.rot;
-    members.forEach(function(q){reapplyJointsFrom(q.id)});refresh();
+    if(members.length<=1)reapplyJointsFrom(p.id);
+    refresh();
   })});
   $("#adjFix").addEventListener("click",toggleFix);
   $("#adjGroup").addEventListener("click",toggleGroup);
@@ -2288,8 +2297,8 @@ cv.addEventListener("pointermove",function(e){
   }
   var p=drag.hit?partById(drag.hit.id):null;
   if(p){
-    var dragMembers=(isMulti()&&multiSel.has(p.id)?expandedSelected():groupMembers(p)).filter(function(q){return !q.fixed});
-    if(!dragMembers.length)return;
+    var dragMembers=(isMulti()&&multiSel.has(p.id)?expandedSelected():groupMembers(p));
+    if(dragMembers.every(function(q){return q.fixed}))return;
     if(!drag.history){pushHistory();drag.history=true}
     var j=jointOfB(p.id);
     if(j&&!isMulti()&&dragMembers.length===1){setJointAngle(j,clamp(j.angle+dx*0.6,-180,180));syncHead();return}
@@ -2307,7 +2316,6 @@ cv.addEventListener("pointermove",function(e){
         if(mdx||mdz){
           members.forEach(function(q){q.x+=mdx;q.z+=mdz});
           shiftJointSnapshots(new Set(members.map(function(q){return q.id})),mdx,0,mdz);
-          members.forEach(function(q){reapplyJointsFrom(q.id)});
         }
       }
     }
