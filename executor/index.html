@@ -366,12 +366,6 @@ body.bgoff .keycard::before,body.bgoff .loadcard::before{background-image:none!i
   background:rgba(255,255,255,.16);font-size:16px;font-weight:900}
 .execnotify .exectitle{font-size:13.5px;font-weight:850;line-height:1.3;word-break:break-word}
 .execnotify .execsub{font-size:10.5px;color:rgba(255,255,255,.72);line-height:1.35;margin-top:1px}
-.rotatehint{display:none;position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));
-  transform:translateX(-50%);z-index:60;background:#fff;color:#000;font-size:13px;font-weight:800;
-  padding:10px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;
-  box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .4s}
-body.rotated .rotatehint{display:block}
-body.rotated.hint-done .rotatehint{opacity:0}
 
 /* portrait without forced landscape: window fills, sidebar goes bottom */
 body:not(.pc) .window{width:100%;height:100%}
@@ -702,8 +696,6 @@ body.desktop .loadbar i{height:7px}
     </div>
   </div>
 </div>
-
-<div class="rotatehint" id="rotateHint">📱 Rotate your device sideways</div>
 
 <script>
 (function(){
@@ -1653,7 +1645,6 @@ window.addEventListener("resize",applyLayout);
 window.addEventListener("orientationchange",function(){setTimeout(applyLayout,60)});
 if(window.visualViewport)window.visualViewport.addEventListener("resize",applyLayout);
 applyLayout();
-setTimeout(function(){document.body.classList.add("hint-done")},3500);
 
 /* ---------- init ---------- */
 codeEl.value="";
