@@ -710,14 +710,17 @@ body.desktop .loadbar i{height:7px}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 
-/* v146 hit-area guard (mobile fix): decide ONLY from the finger-down
-   point. A control activates only if the down point was inside its
-   visible box AND it was the topmost control at that point. The click
-   event's own target/coords are not trusted (iOS expands small targets
-   and reports the expanded control on the rotated stage). */
+/* v147 hit-area guard: decide ONLY from the first finger-down point
+   and lock that verdict for the whole tap. iOS fires pointerdown,
+   touchstart, then SYNTHESIZED mousedown/mouseup/click whose coords
+   can be snapped inside the expanded target - those later events
+   must never overwrite an "outside" verdict (that let a tap slightly
+   above a control through). A control activates only if the first
+   down point was strictly inside its visible box and it was the
+   topmost control there. */
 (function(){
   var SEL="button,input,textarea,select,a[href],[role=button],.card,.filetab,.miniconsole";
-  var down=null; /* {c:control|null,p:{x,y},t:time} */
+  var down=null; /* {c:control|null,blocked:control|null,p:{x,y},t:time} */
   function controlOf(t){return (t&&t.closest)?t.closest(SEL):null}
   function pointOf(e){
     if(e.touches&&e.touches[0])return{x:e.touches[0].clientX,y:e.touches[0].clientY};
@@ -726,15 +729,14 @@ var $=function(id){return document.getElementById(id)};
     return null;
   }
   function inside(c,p){
-    var r=c.getBoundingClientRect();
-    return p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom;
+    var r=c.getBoundingClientRect(),m=1.5;
+    return p.x>=r.left+m&&p.x<=r.right-m&&p.y>=r.top+m&&p.y<=r.bottom-m;
   }
   function topControl(p){
     var els=document.elementsFromPoint?document.elementsFromPoint(p.x,p.y):[document.elementFromPoint(p.x,p.y)];
     for(var i=0;i<els.length;i++){
       var c=controlOf(els[i]);
       if(c)return c;
-      /* a non-control overlay above everything blocks controls below */
       if(els[i]&&els[i].closest&&els[i].closest(".modalbackdrop,.keywrap,.loadwrap"))return null;
     }
     return null;
@@ -745,29 +747,35 @@ var $=function(id){return document.getElementById(id)};
   }
   function onDown(e){
     var p=pointOf(e);if(!p)return;
+    var now=Date.now();
+    /* same tap, later event in the sequence: keep first verdict */
+    var sameTap=down&&now-down.t<900&&(e.type==="mousedown"||Math.hypot(p.x-down.p.x,p.y-down.p.y)<40);
+    if(sameTap){
+      var c0=controlOf(e.target);
+      if(down.blocked&&c0){block(e);if(document.activeElement===c0&&c0.blur)c0.blur();}
+      else if(c0&&c0!==down.c)block(e);
+      return;
+    }
     var visual=topControl(p);
     var ok=(visual&&inside(visual,p))?visual:null;
-    down={c:ok,p:p,t:Date.now()};
     var c=controlOf(e.target);
-    if(c&&c!==ok){
-      /* finger is outside this control's visible box: kill the whole
-         tap here (incl. native focus / color picker), don't scroll-block
-         when the finger is actually on a scrollable area with no control */
+    down={c:ok,blocked:(c&&c!==ok)?c:null,p:p,t:now};
+    if(down.blocked){
       block(e);
       if(document.activeElement===c&&c.blur)c.blur();
     }
   }
   function onUp(e){
     var c=controlOf(e.target);
-    if(!c)return;
-    if(!down||Date.now()-down.t>1500||down.c!==c)block(e);
+    if(!c||!down)return;
+    if(down.blocked||Date.now()-down.t>1500||down.c!==c)block(e);
+    var d=down;setTimeout(function(){if(down===d)down=null},350);
   }
   function onClick(e){
-    if(e.detail===0)return; /* keyboard / programmatic */
+    if(e.detail===0)return;
     var c=controlOf(e.target);
     if(!c)return;
-    var p=pointOf(e);
-    var ok=down&&Date.now()-down.t<1500&&down.c===c&&inside(c,down.p)&&(!p||inside(c,p));
+    var ok=down&&!down.blocked&&Date.now()-down.t<1500&&down.c===c&&inside(c,down.p);
     if(!ok){block(e);if(document.activeElement===c&&c.blur)c.blur();}
     down=null;
   }
@@ -778,10 +786,9 @@ var $=function(id){return document.getElementById(id)};
     document.addEventListener(t,onUp,{capture:true,passive:false});
   });
   document.addEventListener("click",onClick,{capture:true,passive:false});
-  /* native focus from an outside tap (input/color) must not stick */
   document.addEventListener("focus",function(e){
     var c=controlOf(e.target);
-    if(c&&down&&down.c!==c&&Date.now()-down.t<1500&&c.blur)c.blur();
+    if(c&&down&&(down.blocked||down.c!==c)&&Date.now()-down.t<1500&&c.blur)c.blur();
   },true);
 })();
 var codeEl=$("code"),hlEl=$("highlight"),gutterEl=$("gutter"),logEl=$("log");
