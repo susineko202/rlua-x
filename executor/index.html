@@ -352,8 +352,7 @@ body.bgoff .keycard::before,body.bgoff .loadcard::before{background-image:none!i
   z-index:30;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .reopen.show{display:flex;animation:tankpulse 1.2s ease-in-out infinite alternate}
 .reopen.dragging{cursor:grabbing;animation:none;transform:scale(1.04)}
-@keyframes floatIconStep{0%{transform:rotate(0deg)}11%{transform:rotate(90deg)}25%{transform:rotate(90deg)}36%{transform:rotate(180deg)}50%{transform:rotate(180deg)}61%{transform:rotate(270deg)}75%{transform:rotate(270deg)}86%{transform:rotate(360deg)}100%{transform:rotate(360deg)}}
-.reopen svg{width:34px;height:26px;flex:none;pointer-events:none;transform-origin:50% 50%;animation:floatIconStep 3.2s cubic-bezier(.45,0,.2,1) infinite}
+.reopen svg{width:34px;height:26px;flex:none;pointer-events:none;transform-origin:50% 50%;animation:sideIconSpin 3.2s linear infinite}
 .reopen span{pointer-events:none;line-height:1}
 @keyframes tankpulse{from{border-color:rgba(200,200,200,.70)}to{border-color:rgba(200,200,200,.95)}}
 @media(prefers-reduced-motion:reduce){.reopen.show{animation:none}.reopen svg{animation:none}}
