@@ -117,12 +117,6 @@ body.rotated.flip .stage{transform:translate(-50%,-50%) rotate(-90deg) scale(var
 .perftext{flex:none;display:flex;align-items:center;gap:10px;font-size:11.5px;font-weight:750;color:var(--sub);white-space:nowrap}
 #fpsStat,#pingStat{white-space:nowrap;font-variant-numeric:tabular-nums}
 .topspacer{flex:1}
-.landbtn{flex:none;min-height:27px;padding:0 11px;border-radius:999px;background:rgba(12,12,16,.50);
-  border:1px solid var(--line);font-size:11.5px;font-weight:750;white-space:nowrap;color:var(--sub)}
-.landbtn[aria-pressed="true"]{background:rgba(255,255,255,.50);color:#000;border-color:rgba(255,255,255,.50)}
-.flipbtn{flex:none;width:27px;height:27px;border-radius:999px;background:rgba(12,12,16,.50);
-  border:1px solid var(--line);font-size:14px;font-weight:800;display:none;color:var(--sub)}
-body.rotated .flipbtn{display:block}
 .winbtn{flex:none;width:28px;height:28px;border-radius:5px;display:grid;place-items:center;
   background:rgba(12,12,16,.50);border:1px solid var(--line);color:#fff;font-size:15px;font-weight:800}
 .winbtn.close:hover,.winbtn.close:active{background:var(--red);color:#fff;border-color:var(--red)}
@@ -318,7 +312,7 @@ input[type=color]{width:52px;height:38px;border:1px solid var(--line2);border-ra
 
 /* light background: text/icons outside group boxes turn black */
 body.lightbg .topbar,body.lightbg .panels{text-shadow:none}
-body.lightbg .titlebox,body.lightbg .titlebox span,body.lightbg .perftext,body.lightbg .landbtn,body.lightbg .flipbtn{color:#000}
+body.lightbg .titlebox,body.lightbg .titlebox span,body.lightbg .perftext{color:#000}
 body.lightbg .tri svg{filter:invert(1)}
 body.lightbg .titlebox .xmark{filter:invert(1)}
 body.lightbg .side,body.lightbg .side.active,body.lightbg .sidefoot{color:#000;text-shadow:none}
@@ -505,8 +499,6 @@ body.desktop .loadbar i{height:7px}
       <div class="titlebox"><h1>Null<img class="xmark" src="data:image/png;base64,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" alt="X"></h1><span>v2.0 · UI Preview</span></div>
       <div class="perftext"><span id="fpsStat">FPS:--</span><span aria-hidden="true">|</span><span id="pingStat">Ping:--ms</span></div>
       <div class="topspacer"></div>
-      <button class="flipbtn" id="btnFlip" aria-label="Flip rotation">⇄</button>
-      <button class="landbtn" id="btnLandscape" aria-pressed="true" aria-label="Landscape ON/OFF">Landscape ON</button>
       <button class="winbtn close" id="btnClose" aria-label="Close">×</button>
     </header>
 
@@ -1524,18 +1516,11 @@ window.addEventListener("pagehide",function(){
     var u=$("bgUrl").value.trim();
     if(/^https?:\/\//.test(u))localStorage.setItem("nullx-bg",u); /* v127: pagehide never deletes saved bg */
     if($("btnColor").value&&$("btnColor").value.toLowerCase()!=="#7c5cff")localStorage.setItem("nullx-btn-color",$("btnColor").value);
-    localStorage.setItem("loxd-force-land",forceLand?"1":"0");
-    localStorage.setItem("loxd-flip-land",flipLand?"1":"0");
   }catch(e){}
 });
 
 /* ---------- forced landscape (PC layout) ---------- */
 var forceLand=true,flipLand=false;
-try{
-  var savedLand=localStorage.getItem("loxd-force-land");
-  if(savedLand!==null)forceLand=savedLand==="1";
-  flipLand=localStorage.getItem("loxd-flip-land")==="1";
-}catch(e){}
 /* ---------- pinch zoom lock: UI size never changes ---------- */
 ["gesturestart","gesturechange","gestureend"].forEach(function(t){
   document.addEventListener(t,function(e){e.preventDefault()},{passive:false});
@@ -1581,23 +1566,7 @@ function applyLayout(){
   if(isPC&&$("btnReopen").classList.contains("show")&&!window.__nullxFloatDragged)
     placeFloatTopCenterPC();
   moveSideIndicator(true);
-  var b=$("btnLandscape");
-  b.textContent=forceLand?"Landscape ON":"Landscape OFF";
-  b.setAttribute("aria-pressed",forceLand?"true":"false");
 }
-$("btnLandscape").addEventListener("click",function(){
-  forceLand=!forceLand;
-  try{localStorage.setItem("loxd-force-land",forceLand?"1":"0")}catch(e){}
-  document.body.classList.remove("hint-done");
-  applyLayout();
-  toast(forceLand?"Landscape ON — rotate your device sideways":"Landscape OFF");
-  if(forceLand)setTimeout(function(){document.body.classList.add("hint-done")},3500);
-});
-$("btnFlip").addEventListener("click",function(){
-  flipLand=!flipLand;
-  try{localStorage.setItem("loxd-flip-land",flipLand?"1":"0")}catch(e){}
-  applyLayout();
-});
 window.addEventListener("resize",applyLayout);
 window.addEventListener("orientationchange",function(){setTimeout(applyLayout,60)});
 if(window.visualViewport)window.visualViewport.addEventListener("resize",applyLayout);
