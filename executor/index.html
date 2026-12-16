@@ -709,6 +709,62 @@ body.desktop .loadbar i{height:7px}
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id)};
+
+/* v145 hit-area guard: a button/input only reacts when the tap is
+   inside its visible box. On the rotated+scaled mobile stage iOS can
+   deliver the tap to a control even when the finger is outside it;
+   block that, and if another control is actually under the finger,
+   press that one instead. */
+(function(){
+  var labelAllowId=null,labelAllowUntil=0;
+  function controlOf(t){
+    return (t&&t.closest)?t.closest("button,input,textarea,select,a[href]"):null;
+  }
+  function pointOf(e){
+    if(e.touches&&e.touches[0])return{x:e.touches[0].clientX,y:e.touches[0].clientY};
+    if(e.changedTouches&&e.changedTouches[0])return{x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY};
+    if(typeof e.clientX==="number"&&typeof e.clientY==="number")return{x:e.clientX,y:e.clientY};
+    return null;
+  }
+  function inside(c,p){
+    var r=c.getBoundingClientRect();
+    return p.x>=r.left-1&&p.x<=r.right+1&&p.y>=r.top-1&&p.y<=r.bottom+1;
+  }
+  function guard(e){
+    var t=e.target;
+    var lab=(t&&t.closest)?t.closest("label[for]"):null;
+    if(lab&&(e.type==="pointerdown"||e.type==="touchstart")){
+      labelAllowId=lab.getAttribute("for");labelAllowUntil=Date.now()+700;
+    }
+    var c=controlOf(t);
+    if(!c)return;
+    if(e.type==="click"&&e.detail===0)return; /* keyboard / programmatic */
+    if(c.id&&c.id===labelAllowId&&Date.now()<labelAllowUntil)return;
+    var p=pointOf(e);
+    if(!p)return;
+    var top=document.elementFromPoint(p.x,p.y);
+    var covered=top&&top!==c&&!c.contains(top)&&!top.contains(c);
+    if(inside(c,p)&&!covered)return; /* proper press on the visible box */
+    /* Outside the visible box (or covered): never activate this control. */
+    if(e.type!=="touchstart")e.preventDefault(); /* keep scroll working */
+    e.stopPropagation();
+    if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+    if(document.activeElement===c&&c.blur)c.blur();
+    if(e.type==="click"){
+      var real=controlOf(top);
+      if(real&&real!==c&&inside(real,p)){
+        if(real.tagName==="TEXTAREA"||(real.tagName==="INPUT"&&!/^(color|file|button|submit|reset|checkbox|radio)$/i.test(real.type||""))||real.tagName==="SELECT"){
+          real.focus();
+        }else{
+          real.click();
+        }
+      }
+    }
+  }
+  ["pointerdown","touchstart","click"].forEach(function(type){
+    document.addEventListener(type,guard,{capture:true,passive:false});
+  });
+})();
 var codeEl=$("code"),hlEl=$("highlight"),gutterEl=$("gutter"),logEl=$("log");
 var currentTab="home",toastTimer=null,execNotifyTimer=null,tabSeq=1;
 
