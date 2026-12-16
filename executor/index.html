@@ -463,11 +463,23 @@ body.loading .window,body.loading .keygate,body.loading .reopen{display:none!imp
 .loadbar{display:flex;gap:4px}
 .loadbar i{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.16)}
 .loadbar i.on{background:linear-gradient(90deg,#b8912f,#e6c877,#d4af37);box-shadow:0 0 10px rgba(212,175,55,.55)}
-body:not(.pc) .loadcard{padding:12px 16px 13px}
+body:not(.pc) .loadcard{width:250px;height:150px;padding:12px 16px 13px}
 body:not(.pc) .loadname{font-size:19px}
 body:not(.pc) .loadbigx{right:14px;top:10px;height:64px}
 body:not(.pc) .loadtext{font-size:14px}
 body:not(.pc) .loadpct{font-size:20px}
+body.desktop .loadcard{width:500px;height:350px;padding:28px 36px 30px}
+body.desktop .loadlogo{gap:14px}
+body.desktop .loadlogo .kicon{width:56px;height:56px;border-radius:14px}
+body.desktop .loadlogo .kicon svg{width:44px;height:33px}
+body.desktop .loadname{font-size:36px}
+body.desktop .loadexec{margin-top:6px;font-size:12px;letter-spacing:5px}
+body.desktop .loadbigx{right:28px;top:20px;height:170px}
+body.desktop .loadrow{margin-bottom:14px}
+body.desktop .loadtext{font-size:24px}
+body.desktop .loadpct{font-size:36px}
+body.desktop .loadbar{gap:6px}
+body.desktop .loadbar i{height:8px}
 </style>
 </head>
 <body class="loading">
