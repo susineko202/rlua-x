@@ -400,13 +400,13 @@ code.inline{background:#0a0b0d;border:1px solid var(--line);padding:1px 6px;bord
 /* ================= state ================= */
 var uid = 1;
 var state = {
-  name:"二足歩行メカ", parts:[], selectedId:null,
-  yaw:-0.62, pitch:0.66, zoom:26, mode:"select",
+  name:"マイTOY", parts:[], selectedId:null,
+  yaw:-0.7, pitch:0.5, zoom:30, mode:"select",
   playing:true, skeleton:false, ratio:false, grid:true, center:true,
   speed:1, turn:0, alt:0, scale:1, time:0,
-  sampleId:"mech", sizeFilter:"standard", library:[],
+  sampleId:null, sizeFilter:"standard", library:[],
   partView:"tree", partType:"all", placing:null, explode:false, aim:0,
-  history:[], future:[], actions:["斬撃","盾構え"]
+  history:[], future:[], actions:["アクション1","アクション2"]
 };
 var $ = function(s){return document.querySelector(s)};
 var $$ = function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
@@ -2256,9 +2256,8 @@ window.addEventListener("resize",function(){draw()});
 
 /* ================= init ================= */
 buildSliders();
-loadSample("mech");
-state.library=[{name:"二足歩行メカ",parts:JSON.parse(JSON.stringify(state.parts)),savedAt:"保存済み"}];
-refreshSamples();refreshLibrary();
+state.parts=[];state.selectedId=null;state.sampleId=null;state.name="マイTOY";state.library=[];state.history=[];state.future=[];
+cancelPlacing();refreshAll();
 requestAnimationFrame(loop);
 
 </script>
