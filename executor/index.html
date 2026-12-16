@@ -267,6 +267,8 @@ body:not(.pc) .savedlist{grid-template-columns:1fr}
 /* console */
 .consolebar{flex:none;display:flex;align-items:center;gap:9px;padding:12px 16px 0}
 .consolebar h2{margin:0;font-size:15.5px;flex:1}
+.settingsbar h2{flex:none}
+.keyexpiry{font-size:12px;font-weight:700;opacity:.78;white-space:nowrap}
 .smallbtn{min-height:38px;padding:0 14px;border-radius:5px;background:rgba(12,12,16,.50);
   border:1px solid var(--line2);font-size:12.5px;font-weight:750}
 .log{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:11px 16px 14px;
@@ -320,7 +322,7 @@ body.lightbg .titlebox,body.lightbg .titlebox span,body.lightbg .perftext,body.l
 body.lightbg .tri svg{filter:invert(1)}
 body.lightbg .titlebox .xmark{filter:invert(1)}
 body.lightbg .side,body.lightbg .side.active,body.lightbg .sidefoot{color:#000;text-shadow:none}
-body.lightbg .consolebar h2,body.lightbg .empty{color:#000}
+body.lightbg .consolebar h2,body.lightbg .keyexpiry,body.lightbg .empty{color:#000}
 body.lightbg .filetab .fx,body.lightbg .addtab{color:#000}
 body.lightbg .filetab,body.lightbg .filetab.active,body.lightbg .chip{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.85)}
 body.lightbg .homesavebtn{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.85)}
@@ -599,8 +601,9 @@ body.desktop .loadbar i{height:7px}
 
         <!-- Settings -->
         <section class="panel" id="panel-settings" aria-label="Settings">
-          <div class="consolebar">
+          <div class="consolebar settingsbar">
             <h2>Settings</h2>
+            <span class="keyexpiry" id="keyExpiry">キー期限: --</span>
           </div>
           <div class="scroll" style="padding-top:11px"><div class="setgrid">
             <div class="group">
@@ -1332,6 +1335,21 @@ try{localStorage.removeItem("nullx-ui-size")}catch(e){}
     var w=window.open("key/?v=123","_blank");
     if(!w)location.href="key/?v=123";
   });
+})();
+
+/* ---------- key expiry beside Settings title ---------- */
+(function(){
+  var el=$("keyExpiry");if(!el)return;
+  function update(){
+    var expires=0;
+    try{expires=Number(localStorage.getItem("nullx-key-expires")||0)}catch(e){}
+    if(!expires){el.textContent="キー期限: なし";return}
+    var ms=expires-Date.now();
+    if(ms<=0){el.textContent="キー期限: 期限切れ";return}
+    var mins=Math.ceil(ms/60000),h=Math.floor(mins/60),m=mins%60;
+    el.textContent=h>0?("キー期限: あと"+h+"時間"+m+"分"):("キー期限: あと"+m+"分");
+  }
+  update();setInterval(update,30000);
 })();
 
 /* ---------- loading screen: ~2s before key / UI ---------- */
