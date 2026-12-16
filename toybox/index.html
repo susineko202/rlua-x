@@ -826,14 +826,24 @@ $("#navJoint").addEventListener("click",function(){
 });
 
 /* ---------- adjust ---------- */
+function shiftJointSnapshots(movedIds,dx,dy,dz){
+  joints.forEach(function(j){
+    if(movedIds.has(j.b)&&!movedIds.has(j.a)&&Array.isArray(j.members)){
+      j.members.forEach(function(m){m.pos[0]+=dx;m.pos[1]+=dy;m.pos[2]+=dz});
+    }
+  });
+}
 function moveSelected(dx,dy,dz){
   var p=sel();if(!p)return;
-  if(!isMulti()&&p.fixed){toast("固定中やから動かへん");return}
-  if(!isMulti()&&jointOfB(p.id)){toast("関節側はドラッグ／動きで回してね");return}
-  var members=expandedSelected().filter(function(q){return !q.fixed});
+  var all=expandedSelected();
+  if(all.length===1&&p.fixed){toast("固定中やから動かへん");return}
+  if(all.length===1&&jointOfB(p.id)){toast("関節側はドラッグ／動きで回してね");return}
+  var members=all.filter(function(q){return !q.fixed});
   if(!members.length){toast("固定中やから動かへん");return}
   pushHistory();
+  var movedIds=new Set(members.map(function(q){return q.id}));
   members.forEach(function(q){q.x+=dx;q.y=Math.max(0,q.y+dy);q.z+=dz});
+  shiftJointSnapshots(movedIds,dx,dy,dz);
   members.forEach(function(q){reapplyJointsFrom(q.id)});
   refresh();
 }
@@ -871,8 +881,23 @@ function renderAdjust(){
     var d=b.dataset.move.split(",");moveSelected(+d[0],0,+d[1]);
   })});
   body.querySelectorAll("[data-rot]").forEach(function(b){b.addEventListener("click",function(){
-    if(p.fixed){toast("固定中やから動かへん");return}
-    pushHistory();p.ry=+b.dataset.rot;reapplyJointsFrom(p.id);refresh();
+    var members=expandedSelected().filter(function(q){return !q.fixed});
+    if(!members.length){toast("固定中やから動かへん");return}
+    pushHistory();
+    var delta=+b.dataset.rot-(p.ry||0);
+    if(members.length>1&&delta){
+      var cx=0,cz=0;members.forEach(function(q){cx+=q.x;cz+=q.z});cx/=members.length;cz/=members.length;
+      var c=Math.cos(rad(delta)),sn=Math.sin(rad(delta));
+      members.forEach(function(q){
+        var ox=q.x-cx,oz=q.z-cz;
+        q.x=Math.round((cx+ox*c+oz*sn)*100)/100;
+        q.z=Math.round((cz-ox*sn+oz*c)*100)/100;
+        q.ry=((q.ry||0)+delta)%360;
+      });
+      var movedIds2=new Set(members.map(function(q){return q.id}));
+      joints.forEach(function(j){if(movedIds2.has(j.b)&&!movedIds2.has(j.a))snapshotAssembly(j)});
+    }else p.ry=+b.dataset.rot;
+    members.forEach(function(q){reapplyJointsFrom(q.id)});refresh();
   })});
   $("#adjFix").addEventListener("click",toggleFix);
   $("#adjGroup").addEventListener("click",toggleGroup);
@@ -2078,22 +2103,25 @@ cv.addEventListener("pointermove",function(e){
   }
   var p=drag.hit?partById(drag.hit.id):null;
   if(p){
-    if(p.fixed)return;
+    var dragMembers=(isMulti()&&multiSel.has(p.id)?expandedSelected():groupMembers(p)).filter(function(q){return !q.fixed});
+    if(!dragMembers.length)return;
     if(!drag.history){pushHistory();drag.history=true}
     var j=jointOfB(p.id);
-    if(j&&!isMulti()){setJointAngle(j,clamp(j.angle+dx*0.6,-180,180));syncHead();return}
+    if(j&&!isMulti()&&dragMembers.length===1){setJointAngle(j,clamp(j.angle+dx*0.6,-180,180));syncHead();return}
     var ray=rayAt(e.offsetX,e.offsetY);
     if(Math.abs(ray.dir[1])>0.05){
       var t=(drag.planeY-ray.origin[1])/ray.dir[1];
       if(t>0){
         var pt=vadd(ray.origin,vscale(ray.dir,t));
-        if(!drag.startPlane){drag.startPlane=pt;drag.startX=p.x;drag.startZ=p.z}
+        if(!drag.startPlane){drag.startPlane=pt;drag.startX=p.x;drag.startZ=p.z;drag.lastWantX=p.x;drag.lastWantZ=p.z}
         var wantX=Math.round((drag.startX+(pt[0]-drag.startPlane[0]))/MOVE_STEP)*MOVE_STEP;
         var wantZ=Math.round((drag.startZ+(pt[2]-drag.startPlane[2]))/MOVE_STEP)*MOVE_STEP;
-        var members=(isMulti()&&multiSel.has(p.id)?expandedSelected():groupMembers(p)).filter(function(q){return !q.fixed});
-        var mdx=wantX-p.x,mdz=wantZ-p.z;
+        var members=dragMembers;
+        var mdx=wantX-drag.lastWantX,mdz=wantZ-drag.lastWantZ;
+        drag.lastWantX=wantX;drag.lastWantZ=wantZ;
         if(mdx||mdz){
           members.forEach(function(q){q.x+=mdx;q.z+=mdz});
+          shiftJointSnapshots(new Set(members.map(function(q){return q.id})),mdx,0,mdz);
           members.forEach(function(q){reapplyJointsFrom(q.id)});
         }
       }
